@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ParaTinda - Admin Portal</title>
+    <style>
+        /* Overall Java Swing application background */
+        body {
+            font-family: Arial, Tahoma, sans-serif;
+            background-color: #f0f0f0; 
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            color: #333;
+        }
+        /* The main application window container */
+        .window-container {
+            width: 700px;
+            height: 450px;
+            background-color: #f0f0f0;
+            border: 1px solid #ccc;
+            box-shadow: 2px 2px 10px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: row;
+        }
+        /* Left Sidebar - matches the yellow/beige side panel */
+        .sidebar {
+            width: 200px;
+            background-color: #f6f5e9;
+            border-right: 1px solid #ccc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 40px;
+        }
+        .logo-placeholder {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .logo-text {
+            font-family: "Times New Roman", Times, serif;
+            font-size: 24px;
+            font-weight: bold;
+            color: #d39e00;
+            letter-spacing: 1px;
+        }
+        .logo-subtext {
+            font-size: 10px;
+            color: #2c3e50;
+            margin-top: 5px;
+        }
+        /* Right Content Area */
+        .content-area {
+            flex: 1;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        /* Serif header matching "Inventory Summary Dashboard" */
+        .header-title {
+            font-family: "Times New Roman", Times, serif;
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 30px;
+            width: 100%;
+            text-align: left;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 10px;
+        }
+        /* Form Container */
+        .form-container {
+            width: 100%;
+            max-width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .input-group label {
+            font-size: 13px;
+            font-weight: bold;
+        }
+        /* Java Swing style text fields */
+        .input-group input {
+            padding: 8px;
+            border: 1px solid #a9a9a9;
+            border-radius: 2px;
+            font-size: 13px;
+            box-shadow: inset 1px 1px 3px rgba(0,0,0,0.1);
+        }
+        /* Button styling matching the Action Buttons */
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        button {
+            padding: 10px;
+            border: 1px solid #999;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            color: white;
+            text-align: center;
+            border-radius: 2px;
+            box-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+        /* Blue button matching "View Inventory / Refresh" */
+        .btn-login {
+            background: linear-gradient(to bottom, #5ba4e5, #3488d9);
+            border-color: #2a75bb;
+        }
+        .btn-login:hover {
+            background: #3488d9;
+        }
+        /* Green button matching "Add New Product" */
+        .btn-register {
+            background: linear-gradient(to bottom, #6cd988, #48c774);
+            border-color: #3ba85b;
+        }
+        .btn-register:hover {
+            background: #48c774;
+        }
+    </style>
+</head>
+<body>
+    <div class="window-container">
+        <div class="sidebar">
+            <div class="logo-placeholder">
+                <div class="logo-text">ParaTinda</div>
+                <div class="logo-subtext">Store Management System</div>
+            </div>
+        </div>
+        <div class="content-area">
+            <div class="header-title">Admin Portal</div>
+            
+            <div class="form-container">
+                <div class="input-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" placeholder="[Enter admin username]">
+                </div>
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="[Enter password]">
+                </div>
+                <div class="button-group">
+                    <button class="btn-login">Login</button>
+                    <button class="btn-register">Register New Admin</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
