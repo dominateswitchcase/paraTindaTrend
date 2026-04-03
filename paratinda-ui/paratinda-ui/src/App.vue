@@ -1,3 +1,10 @@
+// This is the main entry point of the application, serving as the authentication portal for admins.
+// It features a sidebar with branding and a form for login and registration, providing feedback based on user actions.
+//THIS IS THE START UP OF THE CODE
+
+//FIX THE LAYOUT INTO FULL SCREEN
+
+
 <template>
   <div class="window-wrapper">
     <div class="window-container">
@@ -5,7 +12,10 @@
       <!-- Sidebar -->
       <aside class="sidebar">
         <div class="logo-placeholder">
-          <div class="logo-text">ParaTindaTrends</div>
+          <div class="paratinda-logo">
+              <img src="C:\Users\user\Documents\GitHub\paraTindaTrend\paratinda-ui\paratinda-ui\src\components\icons\CSDC105.png" alt="My Logo">
+          </div>
+          <div class="logo-text">ParaTinda</div>
           <div class="logo-subtext">Store Management System</div>
         </div>
       </aside>
@@ -141,6 +151,12 @@ export default {
 </script>
 
 <style scoped>
+
+.paratinda-logo img {
+  width: 200px;
+  height: 100px;
+  margin-bottom: 10px;
+}
 .window-container {
   width: 700px;
   height: 450px;
