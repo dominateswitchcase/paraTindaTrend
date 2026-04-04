@@ -23,19 +23,38 @@
 </template>
 
 <style>
-/* Matching the visual identity of ParaTinda [cite: 72] */
+/* 1. Global Reset to remove browser margins */
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 2. Main App Container */
+#app {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  min-height: 100vh;
+  width: 100vw; /* Full Viewport Width */
+}
+
+/* 3. Sidebar stays fixed width but full height */
 .sidebar {
   width: 280px;
   min-height: 100vh;
-  background-color: #f4f6e1; /* Side Navigation Branding Color [cite: 78] */
+  background-color: #f4f6e1;
+  display: flex;
+  flex-direction: column; /* Allows the 'Exit' button to stay at bottom */
 }
 
-/* Consistent color-coding for actions [cite: 84, 271] */
-.btn-primary { background-color: #4a90e2; border: none; } /* Login/View [cite: 82] */
-.btn-success { background-color: #5cb85c; border: none; } /* Register/Add [cite: 84] */
-.btn-danger { background-color: #d9534f; border: none; }  /* Delete/Exit [cite: 249, 274] */
-
-#app {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+/* 4. Content area fills the rest of the space */
+main.flex-grow-1 {
+  background-color: #f8f9fa; /* Light grey background for the portal area */
+  min-height: 100vh;
 }
+
+/* Consistent color-coding */
+.btn-primary { background-color: #4a90e2; border: none; }
+.btn-success { background-color: #5cb85c; border: none; }
+.btn-danger { background-color: #d9534f; border: none; }
 </style>

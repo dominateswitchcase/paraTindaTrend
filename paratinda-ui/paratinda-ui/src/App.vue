@@ -9,7 +9,6 @@
   <div class="window-wrapper">
     <div class="window-container">
 
-      <!-- Sidebar -->
       <aside class="sidebar">
         <div class="logo-placeholder">
           <div class="paratinda-logo">
@@ -20,7 +19,6 @@
         </div>
       </aside>
 
-      <!-- Main Content -->
       <main class="content-area">
         <div class="header-title">Admin Portal</div>
 
@@ -46,12 +44,10 @@
             />
           </div>
 
-          <!-- Feedback -->
           <div v-if="feedback.message" :class="['feedback', feedback.type]">
             {{ feedback.message }}
           </div>
 
-          <!-- Buttons -->
           <div class="button-group">
             <button type="button" class="btn-login" @click="submit(true)">
               Login
@@ -162,113 +158,104 @@ export default {
   height: 450px;
 }
 .window-wrapper {
-  font-family: Arial, Tahoma, sans-serif;
-  background-color: #f0f0f0;
+  font-family: 'Segoe UI', Tahoma, sans-serif;
+  position: absolute; 
+  top: 0;
+  left: 0;
+  width: 100vw;       
+  min-height: 100vh; 
+  background-color: #ffffff;
+  margin: 0;
+  padding: 0;
   display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100vh;
 }
 
-/* Layout */
 .window-container {
-  width: 700px;
-  height: 450px;
-  background: #f0f0f0;
-  border: 1px solid #ccc;
   display: flex;
-  box-shadow: 2px 2px 10px rgba(0,0,0,0.2);
+  width: 100%;
+  min-height: 100vh;
+  flex-direction: row;   
 }
 
-/* Sidebar */
 .sidebar {
-  width: 200px;
+  width: 320px;
   background: #f6f5e9;
-  border-right: 1px solid #ccc;
+  border-right: 1px solid #ddd;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;       
+  padding: 20px;
 }
 
-.logo-text {
-  font-size: 22px;
-  font-weight: bold;
-  color: #d39e00;
-}
-
-.logo-subtext {
-  font-size: 11px;
-  margin-top: 5px;
-}
-
-/* Content */
 .content-area {
-  flex: 1;
-  padding: 30px;
+  flex: 1;             
+  padding: 50px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background-color: #fff;
+}
+
+.form-container {
+  max-width: 450px;      
+  width: 100%;
+  margin: 0 auto;       
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .header-title {
-  font-size: 24px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid #ccc;
-}
-
-/* Form */
-.form-container {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.input-group input {
-  padding: 8px;
-  border: 1px solid #aaa;
-}
-
-/* Feedback */
-.feedback {
-  padding: 6px;
-  font-size: 12px;
+  font-size: 32px;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 30px;
+  border-bottom: 2px solid #f6f5e9;
   text-align: center;
 }
 
-.success {
-  background: #d4edda;
-  color: #155724;
-}
-
-.error {
-  background: #f8d7da;
-  color: #721c24;
-}
-
-/* Buttons */
-.button-group {
-  margin-top: 10px;
+.input-group {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  text-align: left;
 }
 
-button {
-  padding: 10px;
-  border: none;
-  cursor: pointer;
-  font-weight: bold;
-  color: white;
+.input-group input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  box-sizing: border-box; 
 }
 
-.btn-login {
-  background: linear-gradient(to bottom, #5ba4e5, #3488d9);
+@media (max-width: 992px) {
+  .window-container {
+    flex-direction: column; 
+  }
+
+  .sidebar {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid #ddd;
+    padding: 30px 0;
+  }
+
+  .content-area {
+    padding: 30px 20px;
+  }
 }
 
-.btn-register {
-  background: linear-gradient(to bottom, #6cd988, #48c774);
-}
+.logo-text { font-size: 26px; font-weight: bold; color: #d39e00; }
+.logo-subtext { font-size: 13px; color: #777; }
+.button-group { display: flex; flex-direction: column; gap: 12px; margin-top: 10px;}
+button { padding: 14px; border: none; cursor: pointer; font-weight: bold; color: white; border-radius: 4px; }
+.btn-login { background: linear-gradient(to bottom, #5ba4e5, #3488d9); }
+.btn-register { background: linear-gradient(to bottom, #6cd988, #48c774); }
 
-/* Disabled state */
-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
+.feedback { padding: 8px; font-size: 14px; text-align: center; border-radius: 4px; }
+.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
 </style>
