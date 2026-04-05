@@ -3,213 +3,74 @@
     <div class="window-container">
 
       <aside class="sidebar">
+        
         <div class="logo-placeholder">
-          <div class="logo-text">ParaTindaTrends</div>
-          <div class="logo-subtext">Store Management System</div>
+          <div class="image-wrapper">
+            <div class="placeholder-image"></div>
+          </div>
+          <div class="brand-text-group">
+            <h1 class="brand-title">ParaTinda</h1>
+            <p class="brand-subtitle">Store Management System</p>
+          </div>
         </div>
+
+        <nav class="nav-menu" v-if="$route.path !== '/'">
+          <router-link to="/dashboard" class="nav-link">Admin Portal</router-link>
+          <router-link to="/add-product" class="nav-link">Add New Product</router-link>
+        </nav>
+
+        <div class="exit-container" v-if="$route.path !== '/'">
+          <button class="btn-exit">Exit System</button>
+        </div>
+
       </aside>
 
       <main class="content-area">
-        <div class="header-title">Admin Portal</div>
-
-        <form class="form-container" @submit.prevent="handleAuth">
-
-          <div class="input-group">
-            <label>Username</label>
-            <input 
-              v-model="credentials.username"
-              type="text"
-              placeholder="Enter username"
-              required
-            />
-          </div>
-
-          <div class="input-group">
-            <label>Password</label>
-            <input 
-              v-model="credentials.password"
-              type="password"
-              placeholder="Enter password"
-              required
-            />
-          </div>
-
-          <div v-if="feedback.message" :class="['feedback', feedback.type]">
-            {{ feedback.message }}
-          </div>
-
-          <div class="button-group">
-            <button type="button" class="btn-login" @click="submit(true)">
-              Login
-            </button>
-            <button type="button" class="btn-register" @click="submit(false)">
-              Register New Admin
-            </button>
-          </div>
-
-        </form>
+        <div class="router-wrapper">
+          <router-view />
+        </div>
       </main>
 
     </div>
   </div>
 </template>
 
-<script>
-import axios from 'axios';
-
-export default {
-  name: 'AuthPortal',
-
-  data() {
-    return {
-      isLogin: true,
-      loading: false,
-      credentials: {
-        username: '',
-        password: ''
-      },
-      feedback: {
-        message: '',
-        type: ''
-      }
-    };
-  },
-
-  methods: {
-    async submit(mode) {
-      this.isLogin = mode;
-      await this.handleAuth();
-    },
-
-    async handleAuth() {
-      this.feedback.message = '';
-
-      // Validation
-      if (!this.credentials.username || !this.credentials.password) {
-        return this.setFeedback('All fields are required.', 'error');
-      }
-
-      this.loading = true;
-
-      const endpoint = this.isLogin
-        ? '/api/auth/login'
-        : '/api/auth/register';
-
-      try {
-        const response = await axios.post(
-          `http://localhost:5000${endpoint}`,
-          this.credentials
-        );
-
-        this.setFeedback(response.data.message, 'success');
-
-        // Clear inputs after success
-        this.credentials.username = '';
-        this.credentials.password = '';
-
-        // Redirect if login
-        if (this.isLogin) {
-          setTimeout(() => {
-            if (this.$router) {
-              this.$router.push('/dashboard');
-            }
-          }, 1000);
-        }
-
-      } catch (error) {
-        const msg =
-          error.response && error.response.data
-            ? error.response.data.message
-            : 'Server connection failed.';
-
-        this.setFeedback(msg, 'error');
-      } finally {
-        this.loading = false;
-      }
-    },
-
-    setFeedback(msg, type) {
-      this.feedback.message = msg;
-      this.feedback.type = type;
-    }
-  }
-};
-</script>
-
 <style scoped>
-.window-wrapper {
-  font-family: 'Segoe UI', Tahoma, sans-serif;
-  position: absolute; 
-  top: 0;
-  left: 0;
-  width: 100vw;       
-  min-height: 100vh; 
-  background-color: #ffffff;
-  margin: 0;
-  padding: 0;
-  display: flex;
-}
-
-.window-container {
-  display: flex;
-  width: 100%;
-  min-height: 100vh;
-  flex-direction: row;   
-}
+.window-wrapper { font-family: 'Segoe UI', system-ui, sans-serif; position: absolute; top: 0; left: 0; width: 100vw; min-height: 100vh; background-color: #f4f7f4; margin: 0; padding: 0; display: flex; }
+.window-container { display: flex; width: 100%; min-height: 100vh; flex-direction: row; }
 
 .sidebar {
-  width: 320px;
-  background: #f6f5e9;
-  border-right: 1px solid #ddd;
+  width: 300px;
+  background-color: #3b7b3b;
+  color: #ffffff;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;       
-  padding: 20px;
+  padding-top: 80px;
+  flex-shrink: 0;
 }
 
-.content-area {
-  flex: 1;             
-  padding: 50px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  background-color: #fff;
-}
+.logo-placeholder { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 40px; }
+.image-wrapper { width: 180px; height: 100px; background-color: #2c5c2c; border-radius: 4px; margin-bottom: 20px; overflow: hidden; }
+.placeholder-image { width: 100%; height: 100%; background: linear-gradient(to bottom right, #4a9c4a, #2c5c2c); }
+.brand-text-group { display: flex; flex-direction: column; align-items: center; }
+.brand-title { font-size: 28px; font-weight: 800; margin: 0; letter-spacing: -0.5px; }
+.brand-subtitle { color: rgba(255, 255, 255, 0.8); font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; font-size: 10px; margin-top: 5px; }
 
-.form-container {
-  max-width: 450px;      
-  width: 100%;
-  margin: 0 auto;       
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
+.nav-menu { width: 80%; display: flex; flex-direction: column; gap: 10px; }
+.nav-link { padding: 12px; color: rgba(255,255,255,0.7); text-decoration: none; font-weight: 600; font-size: 14px; text-align: center; border-radius: 6px; transition: all 0.2s; }
+.nav-link:hover { background-color: rgba(255,255,255,0.05); }
+.nav-link.router-link-active { background-color: rgba(255,255,255,0.1); color: white; }
 
-.header-title {
-  font-size: 32px;
-  font-weight: bold;
-  color: #333;
-  margin-bottom: 30px;
-  border-bottom: 2px solid #f6f5e9;
-  text-align: center;
-}
+.exit-container { margin-top: auto; margin-bottom: 80px; width: 80%; }
+.btn-exit { width: 100%; padding: 12px; background: transparent; color: rgba(255,255,255,0.6); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; cursor: pointer; transition: all 0.2s;}
+.btn-exit:hover { background-color: rgba(255,255,255,0.1); }
+.sidebar-footer { position: absolute; bottom: 20px; left: 20px; font-size: 10px; display: flex; align-items: center; gap: 10px; opacity: 0.7; letter-spacing: 1px; }
+.footer-logo { display: inline-flex; justify-content: center; align-items: center; width: 24px; height: 24px; background: #111; color: white; border-radius: 50%; font-weight: bold; }
 
-.input-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  text-align: left;
-}
-
-.input-group input {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  box-sizing: border-box; 
-}
+.content-area { flex: 1; display: flex; flex-direction: column; position: relative; overflow-y: auto; }
+.router-wrapper { flex: 1; display: flex; align-items: center; justify-content: center; }
 
 @media (max-width: 992px) {
   .window-container {
@@ -218,24 +79,59 @@ export default {
 
   .sidebar {
     width: 100%;
-    border-right: none;
-    border-bottom: 1px solid #ddd;
-    padding: 30px 0;
+    height: auto;
+    padding: 15px 20px;
+    flex-direction: row; 
+    justify-content: space-between; 
+    align-items: center;
+  }
+
+  .logo-placeholder {
+    margin-bottom: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 15px; 
+    text-align: left;
+  }
+
+  .image-wrapper {
+    width: 40px; 
+    height: 40px;
+    margin-bottom: 0;
+    border-radius: 8px;
+  }
+
+  .brand-text-group {
+    align-items: flex-start; 
+  }
+
+  .brand-title {
+    font-size: 20px;
+  }
+
+  .brand-subtitle {
+    font-size: 8px;
+    margin-top: 2px;
+  }
+
+  .sidebar-footer, .exit-container {
+    display: none;
+  }
+
+  .nav-menu {
+    width: auto;
+    flex-direction: row;
+    gap: 10px;
+  }
+
+  .nav-link {
+    padding: 8px 12px;
+    font-size: 12px;
   }
 
   .content-area {
-    padding: 30px 20px;
+    padding: 0; 
   }
 }
-
-.logo-text { font-size: 26px; font-weight: bold; color: #d39e00; }
-.logo-subtext { font-size: 13px; color: #777; }
-.button-group { display: flex; flex-direction: column; gap: 12px; margin-top: 10px;}
-button { padding: 14px; border: none; cursor: pointer; font-weight: bold; color: white; border-radius: 4px; }
-.btn-login { background: linear-gradient(to bottom, #5ba4e5, #3488d9); }
-.btn-register { background: linear-gradient(to bottom, #6cd988, #48c774); }
-
-.feedback { padding: 8px; font-size: 14px; text-align: center; border-radius: 4px; }
-.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
-.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
 </style>
