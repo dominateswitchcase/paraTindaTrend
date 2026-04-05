@@ -46,6 +46,8 @@
           {{ loading && !isLogin ? 'Registering...' : 'Register New Admin' }}
         </button>
       </div>
+
+      <button type="button" class="btn-logout" @click="logout">Logout</button>
     </form>
   </div>
 </template>
@@ -94,9 +96,11 @@ export default {
     setFeedback(msg, type) {
       this.feedback.message = msg;
       this.feedback.type = type;
+    },
+    logout() {
+      this.$router.push('/');
     }
-  }
-};
+}
 </script>
 
 <style scoped>
@@ -140,6 +144,8 @@ button:disabled { opacity: 0.7; cursor: not-allowed; }
 
 .btn-login { background-color: #4a90e2; box-shadow: 0 4px 10px rgba(74, 144, 226, 0.2); }
 .btn-register { background-color: #3b7b3b; box-shadow: 0 4px 10px rgba(59, 123, 59, 0.2); }
+
+.btn-logout { margin-top: 20px; background-color: #f44336; color: white; border: 1px solid #d32f2f; padding: 10px; border-radius: 8px; cursor: pointer; width: 100%; }
 
 .feedback { padding: 10px; font-size: 13px; text-align: center; border-radius: 6px; }
 .success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }

@@ -7,6 +7,7 @@
           <div class="logo-subtext">Product Management</div>
         </div>
         <button class="btn-back" @click="$router.push('/dashboard')">← Back</button>
+        <button class="btn-logout" @click="logout">Logout</button>
       </aside>
 
       <main class="content-area">
@@ -83,6 +84,9 @@ export default {
       } catch (err) {
         this.feedback = { message: "Failed to save to Oracle.", type: 'error' };
       }
+    },
+    logout() {
+      this.$router.push('/');
     }
   }
 }
@@ -103,6 +107,7 @@ export default {
 .row-group { display: flex; gap: 15px; }
 .btn-register { background: linear-gradient(180deg, #6cd988 0%, #48c774 100%); color: white; border: 1px solid #3ba85b; padding: 10px; font-weight: bold; cursor: pointer; }
 .btn-back { margin-top: auto; background: #eee; border: 1px solid #999; width: 100%; padding: 5px; cursor: pointer; }
+.btn-logout { margin-top: 10px; background: #f44336; color: white; border: 1px solid #d32f2f; width: 100%; padding: 5px; cursor: pointer; }
 .feedback { padding: 8px; font-size: 12px; border-radius: 2px; margin-top: 10px; text-align: center; }
 .success { background: #d4edda; color: #155724; }
 .error { background: #f8d7da; color: #721c24; }

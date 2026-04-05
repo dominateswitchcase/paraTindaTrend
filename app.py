@@ -20,6 +20,12 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db = SQLAlchemy(app)
 
+
+def get_json():
+    data = request.get_json(silent=True)
+    if data is None:
+        return None, jsonify({"message": "Invalid JSON"}), 400
+    return data, None, None
 # ============================
 # MODELS
 # ============================
@@ -29,8 +35,8 @@ class User(db.Model):
 
     user_id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(50), unique=True, nullable=False)
+    email = db.Column(db.String(100), unique=True, nullable=True)  
     password_hash = db.Column(db.String(255), nullable=False)
-
 
 class Product(db.Model):
     __tablename__ = 'PRODUCTS'
@@ -46,34 +52,51 @@ class Product(db.Model):
     warranty_months = db.Column(db.Integer)
 
 
+def get_db_connection():
+    return oracledb.connect(
+        user="system",
+        password="dominiccasaul12345",
+        dsn="localhost:1521/xe"
+    )
+
+
 # ============================
 # AUTH ROUTES
 # ============================
-
 @app.route('/api/auth/register', methods=['POST'])
 def register():
-    data = request.json
+    data, err, code = get_json()
+    if err:
+        return err, code
 
-    if not data.get('username') or not data.get('password'):
-        return jsonify({"message": "All fields required"}), 400
+    username = data.get('username')
+    password = data.get('password')
+    email = data.get('email')  # Optional now
 
-    # Check if user exists
-    existing_user = User.query.filter_by(username=data['username']).first()
-    if existing_user:
-        return jsonify({"message": "Username already exists"}), 409
+    if not username or not password:
+        return jsonify({"message": "Username and password are required"}), 400
 
-    hashed_password = generate_password_hash(data['password'])
+    try:
+        existing_user = User.query.filter_by(username=username).first()
+        if existing_user:
+            return jsonify({"message": "Username already exists"}), 409
 
-    new_user = User(
-        username=data['username'],
-        password_hash=hashed_password
-    )
+        hashed_password = generate_password_hash(password)
 
-    db.session.add(new_user)
-    db.session.commit()
+        new_user = User(
+            username=username,
+            email=email,  # Can be None
+            password_hash=hashed_password
+        )
 
-    return jsonify({"message": "Registration Successful"}), 201
+        db.session.add(new_user)
+        db.session.commit()
 
+        return jsonify({"message": "Registration Successful"}), 201
+
+    except Exception as e:
+        print("REGISTER ERROR:", e)
+        return jsonify({"message": "Server error during registration"}), 500
 
 @app.route('/api/auth/login', methods=['POST'])
 def login():
@@ -90,30 +113,34 @@ def login():
 # ============================
 # PRODUCT CREATE
 # ============================
-
 @app.route('/api/products', methods=['POST'])
 def add_product():
     data = request.json
-
     try:
-        product = Product(
-            name=data['name'],
-            price=data['price'],
-            stock_qty=data['stock_qty'],  # FIXED
-            category=data['category'],
-            expiration_date=data.get('expiration_date'),
-            warranty_months=data.get('warranty_months')
-        )
-
-        db.session.add(product)
-        db.session.commit()
-
-        return jsonify({"message": "Product Added Successfully"}), 201
-
+        # Use the SID 'xe' connection we discussed
+        conn = get_db_connection() 
+        cursor = conn.cursor()
+        
+        # SQL for Oracle XE
+        sql = """INSERT INTO PRODUCTS (NAME, PRICE, STOCK_QTY, CATEGORY, DETAIL_VALUE) 
+                 VALUES (:1, :2, :3, :4, :5)"""
+        
+        cursor.execute(sql, [
+            data['name'], 
+            data['price'], 
+            data['stock'], 
+            data['category'], 
+            data['detail_value']
+        ])
+        
+        conn.commit()
+        cursor.close()
+        conn.close()
+        
+        return jsonify({"message": "Successfully saved to Oracle XE!"}), 201
     except Exception as e:
-        return jsonify({"message": f"Error: {str(e)}"}), 500
-
-
+        print(f"Error: {e}")
+        return jsonify({"message": f"Database Error: {str(e)}"}), 500
 # ============================
 # TEST ROUTE (VERY IMPORTANT)
 # ============================
