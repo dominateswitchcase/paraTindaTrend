@@ -1,22 +1,25 @@
 import { createRouter, createWebHistory } from 'vue-router'
-// 1. Import your custom pages
+import App from '../App.vue'
 import AddProduct from '../views/AddProduct.vue'
-import AuthPortal from '../views/AuthPortal.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     {
       path: '/',
-      name: 'AddProduct',
-      component: AddProduct // This makes Add Product the first page you see
+      name: 'Login',
+      component: App
     },
     {
-      path: '/login',
-      name: 'Login',
-      component: AuthPortal
+      path: '/add-product',
+      name: 'AddProduct',
+      component: AddProduct
+    },
+    {
+      path: '/register',
+      name: 'AddAccount',
+      component: () => import('../views/AddAccount.vue')
     }
-    // Note: We removed HomeView and AboutView to keep your project clean for the midterm
   ],
 })
 

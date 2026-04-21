@@ -4,7 +4,9 @@
       <aside class="sidebar">
         <div class="sidebar-content">
           <div class="logo-section">
-            <div class="logo-box"></div>
+              <div class="logo-box paratinda-logo">
+                <img src="../src/components/icons/CSDC105.png" alt="ParaTinda Logo">
+                </img></div>
             <div class="brand-text">
               <h1 class="brand-name">ParaTinda</h1>
               <p class="brand-tagline">STORE MANAGEMENT SYSTEM</p>
@@ -45,9 +47,9 @@
               <button type="submit" class="btn-login">
                 Login
               </button>
-              <button type="button" class="btn-register" @click="$router.push('/register')">
-                Register New Admin
-              </button>
+             <button type="button" class="btn-register" @click="$router.push('/register')">
+            Register New Admin
+           </button>
             </div>
           </form>
 
@@ -148,6 +150,8 @@ export default {
   overflow-y: auto;
 }
 
+.logo-placeholder { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 40px; }
+.paratinda-logo img { width: 200px; height: 100px; margin-bottom: 10px; }
 .login-box { width: 100%; max-width: 420px; }
 
 .secure-badge { font-size: 10px; font-weight: 800; color: #4a8a4a; letter-spacing: 2px; margin-bottom: 10px; }
