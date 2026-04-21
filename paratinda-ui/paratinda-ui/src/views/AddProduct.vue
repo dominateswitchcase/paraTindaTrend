@@ -13,12 +13,13 @@
           </div>
         </div>
 
-        <nav class="nav-menu">
+                <nav class="nav-menu">
           <button class="nav-btn btn-back" @click="$router.push('/dashboard')">
             <span class="hide-on-mobile">← </span>Back
           </button>
+          
           <button class="nav-btn btn-logout" @click="logout">Logout</button>
-        </nav>
+      </nav>
       </aside>
 
       <main class="content-area">
@@ -98,9 +99,9 @@ export default {
         this.feedback = { message: "Failed to save to Oracle.", type: 'error' };
       }
     },
-    logout() {
-      this.$router.push('/');
-    }
+   logout() {
+  this.$router.push('/AuthPortal');
+}
   }
 }
 </script>
@@ -136,7 +137,7 @@ export default {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center; /* This perfectly centers the content vertically! */
+  justify-content: center; 
   flex-shrink: 0;
 }
 
