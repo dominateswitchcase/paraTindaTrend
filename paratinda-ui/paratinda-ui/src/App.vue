@@ -1,55 +1,125 @@
 <template>
-  <div class="window-wrapper">
-    <div class="window-container">
+  <div class="container mt-5">
+    <div class="card p-4 shadow">
 
-      <aside class="sidebar" v-if="$route.path !== '/'">
-        <div class="logo-placeholder">
-          <div class="paratinda-logo">
-            <img src="./components/icons/CSDC105.png" alt="ParaTinda Logo">
-          </div>
-          <div class="logo-text">ParaTinda</div>
-          <div class="logo-subtext">Store Management System</div>
+      <h2 class="text-center mb-3">Admin Portal</h2>
+
+      <form @submit.prevent="handleAuth">
+
+        <!-- Username -->
+        <input 
+          v-model="credentials.username"
+          class="form-control mb-2"
+          placeholder="Username"
+        >
+
+        <!-- Password -->
+        <input 
+          v-model="credentials.password"
+          type="password"
+          class="form-control mb-3"
+          placeholder="Password"
+        >
+
+        <!-- Feedback -->
+        <div 
+          v-if="feedback.message"
+          :class="['alert', feedback.type === 'success' ? 'alert-success' : 'alert-danger']"
+        >
+          {{ feedback.message }}
         </div>
 
-        <nav class="nav-menu">
-          <button class="nav-btn" @click="$router.push('/dashboard')">← Back to Portal</button>
-          <button class="nav-btn btn-danger" @click="logout">Logout</button>
-        </nav>
-      </aside>
+        <!-- Buttons -->
+        <button 
+          type="button"
+          class="btn btn-primary w-100 mb-2"
+          @click="submit(true)"
+        >
+          Login
+        </button>
 
-      <main class="content-area">
-        <router-view />
-      </main>
+        <button 
+          type="button"
+          class="btn btn-success w-100"
+          @click="submit(false)"
+        >
+          Register New Admin
+        </button>
+
+      </form>
 
     </div>
   </div>
 </template>
 
 <script>
+import axios from 'axios'
+
 export default {
-  methods: {
-    logout() {
-      this.$router.push('/');
+  data() {
+    return {
+      isLogin: true,
+      credentials: {
+        username: '',
+        password: ''
+      },
+      feedback: {
+        message: '',
+        type: '' // success | error
+      }
     }
+  },
+
+  methods: {
+
+    submit(mode) {
+      this.isLogin = mode
+      this.handleAuth()
+    },
+
+    async handleAuth() {
+
+      // ✅ Validation
+      if (!this.credentials.username || !this.credentials.password) {
+        return this.setFeedback("Please fill in all fields.", "error")
+      }
+
+      const endpoint = this.isLogin ? 'login' : 'register'
+
+      try {
+        const response = await axios.post(
+          `http://localhost:5000/api/auth/${endpoint}`,
+          this.credentials
+        )
+
+        // ✅ Success
+        this.setFeedback(response.data.message, "success")
+
+        // Clear inputs
+        this.credentials.username = ''
+        this.credentials.password = ''
+
+        // Redirect ONLY on login
+        if (this.isLogin) {
+          setTimeout(() => {
+            this.$router.push('/add-product')
+          }, 1000)
+        }
+
+      } catch (error) {
+        const errorMsg =
+          error.response?.data?.message ||
+          "Connection failed to Flask/Oracle."
+
+        this.setFeedback(errorMsg, "error")
+      }
+    },
+
+    setFeedback(msg, type) {
+      this.feedback.message = msg
+      this.feedback.type = type
+    }
+
   }
 }
 </script>
-
-<style scoped>
-.window-wrapper { font-family: 'Segoe UI', Tahoma, sans-serif; position: absolute; top: 0; left: 0; width: 100vw; min-height: 100vh; background-color: #f4f7f4; margin: 0; padding: 0; display: flex; }
-.window-container { display: flex; width: 100%; min-height: 100vh; flex-direction: row; }
-
-.sidebar { width: 300px; background-color: #3b7b3b; color: #ffffff; display: flex; flex-direction: column; align-items: center; padding-top: 80px; flex-shrink: 0; }
-.logo-placeholder { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 40px; }
-.paratinda-logo img { width: 100px; height: 100px; margin-bottom: 10px; object-fit: contain; }
-.logo-text { font-size: 28px; font-weight: 800; margin: 0; letter-spacing: -0.5px; }
-.logo-subtext { color: rgba(255, 255, 255, 0.8); font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; font-size: 10px; margin-top: 5px; }
-
-.nav-menu { width: 80%; display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
-.nav-btn { width: 100%; padding: 12px; background: transparent; color: rgba(255,255,255,0.8); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 600; transition: all 0.2s; }
-.nav-btn:hover { background-color: rgba(255,255,255,0.1); color: #fff; }
-.btn-danger { color: #ff8a8a; border-color: rgba(255, 138, 138, 0.2); }
-.btn-danger:hover { background-color: rgba(255, 138, 138, 0.1); color: #ffb3b3; }
-
-.content-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; overflow-y: auto; }
-</style>
