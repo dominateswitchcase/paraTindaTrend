@@ -32,6 +32,8 @@
           <p class="user-role">{{ userRole }}</p>
         </div>
       </div>
+
+      <button class="btn-logout sidebar-logout" @click="logout">Logout</button>
     </aside>
 
     <!-- ========================================== -->
@@ -178,17 +180,64 @@
 
         <div class="input-group">
           <label>PRODUCT NAME</label>
-          <input type="text" class="form-input" placeholder="e.g. Magic Sarap">
+          <input
+            v-model="addProductForm.name"
+            type="text"
+            class="form-input"
+            placeholder="e.g. Magic Sarap"
+          >
+        </div>
+
+        <div class="row-group">
+          <div class="input-group">
+            <label>PRICE</label>
+            <input
+              v-model.number="addProductForm.price"
+              type="number"
+              class="form-input"
+              placeholder="0.00"
+              min="0"
+              step="0.01"
+            >
+          </div>
+          <div class="input-group">
+            <label>STOCK</label>
+            <input
+              v-model.number="addProductForm.stock"
+              type="number"
+              class="form-input"
+              placeholder="0"
+              min="0"
+            >
+          </div>
         </div>
 
         <div class="input-group">
-          <label>GRABMART CATEGORY</label>
-          <select class="form-select">
-            <option v-for="cat in grabCategories" :key="cat">{{ cat }}</option>
+          <label>CATEGORY</label>
+          <select v-model="addProductForm.category" class="form-select">
+            <option value="GROCERY">GROCERY</option>
+            <option value="GENERAL">GENERAL</option>
           </select>
         </div>
-        
-        <button class="btn-primary full-width" @click="showAddModal = false">Register Product</button>
+
+        <div class="input-group">
+          <label v-if="addProductForm.category === 'GROCERY'">EXPIRATION DATE</label>
+          <label v-else>WARRANTY MONTHS</label>
+          <input
+            v-model="addProductForm.detail_value"
+            :type="addProductForm.category === 'GROCERY' ? 'date' : 'number'"
+            class="form-input"
+            :placeholder="addProductForm.category === 'GROCERY' ? 'YYYY-MM-DD' : 'e.g. 12'"
+          >
+        </div>
+
+        <div v-if="addProductFeedback.message" :class="['feedback', addProductFeedback.type]">
+          {{ addProductFeedback.message }}
+        </div>
+
+        <button class="btn-primary full-width" @click="registerProduct" :disabled="addProductLoading">
+          {{ addProductLoading ? 'Saving...' : 'Register Product' }}
+        </button>
       </div>
     </div>
 
@@ -224,13 +273,27 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive } from 'vue';
+import { ref, computed, reactive, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import { api } from '../api';
 
 // --- UI STATE ---
 const tabs = ['Dashboard', 'POS Terminal', 'Inventory', 'History'];
 const activeTab = ref('Dashboard');
 const showAddModal = ref(false);
 const uploadPreview = ref(null);
+const router = useRouter();
+
+const addProductForm = reactive({
+  name: '',
+  price: null,
+  stock: null,
+  category: 'GROCERY',
+  detail_value: ''
+});
+
+const addProductFeedback = reactive({ message: '', type: '' });
+const addProductLoading = ref(false);
 
 const getTabIcon = (tab) => {
   const icons = { 'Dashboard': '📊', 'POS Terminal': '🛒', 'Inventory': '📦', 'History': '🕒' };
@@ -336,6 +399,89 @@ const sellItem = (item) => {
   }
 };
 
+const logout = () => {
+  router.push('/login');
+};
+
+const setAddProductFeedback = (message, type = 'error') => {
+  addProductFeedback.message = message;
+  addProductFeedback.type = type;
+};
+
+const validateAddProductForm = () => {
+  if (!addProductForm.name.trim()) {
+    setAddProductFeedback('Product name is required.', 'error');
+    return false;
+  }
+  if (addProductForm.price === null || addProductForm.price <= 0) {
+    setAddProductFeedback('Price must be greater than zero.', 'error');
+    return false;
+  }
+  if (addProductForm.stock === null || addProductForm.stock < 0) {
+    setAddProductFeedback('Stock quantity must be zero or greater.', 'error');
+    return false;
+  }
+  if (!addProductForm.detail_value || !addProductForm.detail_value.toString().trim()) {
+    setAddProductFeedback('Expiration date or warranty value is required.', 'error');
+    return false;
+  }
+  return true;
+};
+
+const loadProducts = async () => {
+  try {
+    const response = await api.get('/api/products');
+    inventory.value = response.data.products.map((item) => ({
+      id: item.prod_id,
+      name: item.name,
+      price: item.price,
+      stock: item.stock_qty,
+      category: item.category,
+      expiry: item.category === 'GROCERY' ? item.detail_value : '',
+      image: null
+    }));
+  } catch (err) {
+    console.warn('Could not load backend products:', err);
+  }
+};
+
+const registerProduct = async () => {
+  if (!validateAddProductForm()) {
+    return;
+  }
+
+  addProductLoading.value = true;
+  setAddProductFeedback('', '');
+
+  try {
+    const response = await api.post('/api/products', {
+      name: addProductForm.name,
+      price: addProductForm.price,
+      stock: addProductForm.stock,
+      category: addProductForm.category,
+      detail_value: addProductForm.detail_value
+    });
+    setAddProductFeedback(response.data.message || 'Product saved successfully.', 'success');
+    await loadProducts();
+    addProductForm.name = '';
+    addProductForm.price = null;
+    addProductForm.stock = null;
+    addProductForm.category = 'GROCERY';
+    addProductForm.detail_value = '';
+    uploadPreview.value = null;
+    showAddModal.value = false;
+  } catch (err) {
+    const message = err.response?.data?.message || 'Failed to submit product.';
+    setAddProductFeedback(message, 'error');
+  } finally {
+    addProductLoading.value = false;
+  }
+};
+
+onMounted(() => {
+  loadProducts();
+});
+
 // --- MOCK IMAGE UPLOAD LOGIC ---
 const handleMockUpload = (e) => {
   const file = e.target.files[0];
@@ -373,6 +519,9 @@ const handleMockUpload = (e) => {
 .user-profile:hover { background: rgba(255,255,255,0.1); }
 .edit-icon { font-size: 12px; opacity: 0; transition: 0.2s; margin-left: 5px; }
 .user-profile:hover .edit-icon { opacity: 1; }
+
+.sidebar-logout { width: 100%; padding: 12px 18px; margin-top: 20px; border: none; border-radius: 12px; background: #dc3545; color: white; font-weight: 700; cursor: pointer; transition: background 0.2s; }
+.sidebar-logout:hover { background: #c82333; }
 
 .avatar { width: 40px; height: 40px; background: #3b733b; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; color: white; }
 .user-name { font-weight: 700; margin: 0; font-size: 14px; }

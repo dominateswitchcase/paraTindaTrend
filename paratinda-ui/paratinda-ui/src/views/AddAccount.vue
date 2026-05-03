@@ -102,7 +102,7 @@
 </template>
 
 <script>
-import axios from 'axios'
+import { api } from '../api'
 
 export default {
   data() {
@@ -145,7 +145,7 @@ export default {
           role: this.form.role
         }
 
-        const response = await axios.post('http://localhost:5000/api/auth/register', payload)
+        const response = await api.post('/api/auth/register', payload)
 
         this.setFeedback(response.data.message || 'Account created successfully!', 'success')
 

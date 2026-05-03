@@ -3,6 +3,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
 import oracledb
+import os
 
 app = Flask(__name__)
 CORS(app)
@@ -11,11 +12,11 @@ CORS(app)
 # ORACLE CONNECTION (FIXED)
 # ============================
 
-# Use correct Oracle SQLAlchemy format
-app.config['SQLALCHEMY_DATABASE_URI'] = (
+# Use environment variables for runtime configuration
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get(
+    'DATABASE_URL',
     'oracle+oracledb://system:dominiccasaul12345@localhost:1521/?service_name=xe'
 )
-
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db = SQLAlchemy(app)
@@ -54,9 +55,9 @@ class Product(db.Model):
 
 def get_db_connection():
     return oracledb.connect(
-        user="system",
-        password="dominiccasaul12345",
-        dsn="localhost:1521/xe"
+        user=os.environ.get('ORACLE_USER', 'system'),
+        password=os.environ.get('ORACLE_PASSWORD', 'dominiccasaul12345'),
+        dsn=os.environ.get('ORACLE_DSN', 'localhost:1521/xe')
     )
 
 
@@ -115,32 +116,78 @@ def login():
 # ============================
 @app.route('/api/products', methods=['POST'])
 def add_product():
-    data = request.json
+    data = request.get_json(silent=True)
+    if data is None:
+        return jsonify({"message": "Invalid or missing JSON payload."}), 400
+
+    name = data.get('name')
+    category = data.get('category')
+    detail_value = data.get('detail_value')
+
+    if not name or not category or detail_value is None:
+        return jsonify({"message": "Name, category, and detail value are required."}), 400
+
     try:
-        # Use the SID 'xe' connection we discussed
-        conn = get_db_connection() 
+        price = float(data.get('price', 0))
+        stock = int(data.get('stock', 0))
+    except (TypeError, ValueError):
+        return jsonify({"message": "Price must be numeric and stock must be an integer."}), 400
+
+    if price <= 0 or stock < 0:
+        return jsonify({"message": "Price must be greater than 0 and stock cannot be negative."}), 400
+
+    if category not in ['GROCERY', 'GENERAL']:
+        return jsonify({"message": "Category must be either GROCERY or GENERAL."}), 400
+
+    try:
+        conn = get_db_connection()
         cursor = conn.cursor()
-        
-        # SQL for Oracle XE
         sql = """INSERT INTO PRODUCTS (NAME, PRICE, STOCK_QTY, CATEGORY, DETAIL_VALUE) 
                  VALUES (:1, :2, :3, :4, :5)"""
-        
         cursor.execute(sql, [
-            data['name'], 
-            data['price'], 
-            data['stock'], 
-            data['category'], 
-            data['detail_value']
+            name,
+            price,
+            stock,
+            category,
+            str(detail_value)
         ])
-        
         conn.commit()
         cursor.close()
         conn.close()
-        
+
         return jsonify({"message": "Successfully saved to Oracle XE!"}), 201
     except Exception as e:
         print(f"Error: {e}")
         return jsonify({"message": f"Database Error: {str(e)}"}), 500
+
+
+@app.route('/api/products', methods=['GET'])
+def list_products():
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT PROD_ID, NAME, PRICE, STOCK_QTY, CATEGORY, DETAIL_VALUE FROM PRODUCTS ORDER BY NAME"
+        )
+        rows = [
+            {
+                'prod_id': int(r[0]),
+                'name': r[1],
+                'price': float(r[2]) if r[2] is not None else None,
+                'stock_qty': int(r[3]) if r[3] is not None else 0,
+                'category': r[4],
+                'detail_value': r[5]
+            }
+            for r in cursor.fetchall()
+        ]
+        cursor.close()
+        conn.close()
+        return jsonify({'products': rows}), 200
+    except Exception as e:
+        print(f"Error listing products: {e}")
+        return jsonify({"message": "Database Error: could not retrieve products."}), 500
+
+
 # ============================
 # TEST ROUTE (VERY IMPORTANT)
 # ============================

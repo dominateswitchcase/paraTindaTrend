@@ -53,7 +53,7 @@
 </template>
 
 <script>
-import axios from 'axios'
+import { api } from '../api'
 
 export default {
   data() {
@@ -87,8 +87,8 @@ export default {
       const endpoint = this.isLogin ? 'login' : 'register'
 
       try {
-        const response = await axios.post(
-          `http://localhost:5000/api/auth/${endpoint}`,
+        const response = await api.post(
+          `/api/auth/${endpoint}`,
           this.credentials
         )
 

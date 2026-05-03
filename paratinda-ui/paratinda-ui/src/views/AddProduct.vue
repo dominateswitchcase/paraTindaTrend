@@ -14,7 +14,7 @@
         </div>
 
                 <nav class="nav-menu">
-          <button class="nav-btn btn-back" @click="$router.push('/dashboard')">
+          <button class="nav-btn btn-back" @click="$router.push('/')">
             <span class="hide-on-mobile">← </span>Back
           </button>
           
@@ -74,15 +74,15 @@
 </template>
 
 <script>
-import axios from 'axios';
+import { api } from '../api';
 
 export default {
   data() {
     return {
       form: {
         name: '',
-        price: '',
-        stock: '',
+        price: null,
+        stock: null,
         category: 'GROCERY',
         detail_value: ''
       },
@@ -91,17 +91,37 @@ export default {
   },
   methods: {
     async submitProduct() {
+      this.feedback = { message: '', type: '' };
+
+      if (!this.form.name.trim()) {
+        this.feedback = { message: 'Product name is required.', type: 'error' };
+        return;
+      }
+      if (!this.form.price || this.form.price <= 0) {
+        this.feedback = { message: 'Price must be greater than zero.', type: 'error' };
+        return;
+      }
+      if (this.form.stock === null || this.form.stock < 0) {
+        this.feedback = { message: 'Stock quantity must be zero or higher.', type: 'error' };
+        return;
+      }
+      if (!this.form.detail_value || !this.form.detail_value.toString().trim()) {
+        this.feedback = { message: 'Expiration date or warranty value is required.', type: 'error' };
+        return;
+      }
+
       try {
-        const res = await axios.post('http://localhost:5000/api/products', this.form);
+        const res = await api.post('/api/products', this.form);
         this.feedback = { message: res.data.message, type: 'success' };
-        this.form = { name: '', price: '', stock: '', category: 'GROCERY', detail_value: '' };
+        this.form = { name: '', price: null, stock: null, category: 'GROCERY', detail_value: '' };
       } catch (err) {
-        this.feedback = { message: "Failed to save to Oracle.", type: 'error' };
+        const message = err.response?.data?.message || 'Failed to save to the backend.';
+        this.feedback = { message, type: 'error' };
       }
     },
-   logout() {
-  this.$router.push('/AuthPortal');
-}
+    logout() {
+      this.$router.push('/login');
+    }
   }
 }
 </script>
