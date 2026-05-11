@@ -5,7 +5,7 @@ ParaTinda is a streamlined web-based store management system built to help small
 **Developed by Group: r u DTF?**
 * **Rowen Dominic S.J. Casaul** (Back End)
 * **Krisselle Mae Era** (Front End)
-* **Francis John Paul S. Daluro** (Database)
+* **Francis John Paul S. Daluro**
 
 ---
 
