@@ -102,7 +102,7 @@ export default {
         // Redirect ONLY on login
         if (this.isLogin) {
           setTimeout(() => {
-            this.$router.push('/add-product')
+            this.$router.push('/dashboard')
           }, 1000)
         }
 

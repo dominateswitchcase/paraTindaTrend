@@ -188,6 +188,171 @@ def list_products():
         return jsonify({"message": "Database Error: could not retrieve products."}), 500
 
 
+
+
+# ============================
+# PRODUCT UPDATE & DELETE
+# ============================
+@app.route('/api/products/<int:prod_id>', methods=['PUT'])
+def update_product(prod_id):
+    data = request.get_json(silent=True)
+    if data is None:
+        return jsonify({"message": "Invalid or missing JSON payload."}), 400
+
+    name = data.get('name')
+    price = data.get('price')
+    stock = data.get('stock')
+    category = data.get('category')
+    detail_value = data.get('detail_value')
+
+    try:
+        if price is not None:
+            price = float(price)
+        if stock is not None:
+            stock = int(stock)
+    except (TypeError, ValueError):
+        return jsonify({"message": "Price must be numeric and stock must be an integer."}), 400
+
+    if price is not None and price <= 0:
+        return jsonify({"message": "Price must be greater than 0."}), 400
+
+    if stock is not None and stock < 0:
+        return jsonify({"message": "Stock cannot be negative."}), 400
+
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        updates = []
+        params = []
+        
+        if name:
+            updates.append("NAME = :1")
+            params.append(name)
+        if price is not None:
+            updates.append(f"PRICE = :{len(params) + 1}")
+            params.append(price)
+        if stock is not None:
+            updates.append(f"STOCK_QTY = :{len(params) + 1}")
+            params.append(stock)
+        if detail_value:
+            updates.append(f"DETAIL_VALUE = :{len(params) + 1}")
+            params.append(str(detail_value))
+        
+        if not updates:
+            return jsonify({"message": "No fields to update."}), 400
+        
+        params.append(prod_id)
+        sql = f"UPDATE PRODUCTS SET {', '.join(updates)} WHERE PROD_ID = :{len(params)}"
+        cursor.execute(sql, params)
+        conn.commit()
+        
+        if cursor.rowcount == 0:
+            cursor.close()
+            conn.close()
+            return jsonify({"message": "Product not found."}), 404
+        
+        cursor.close()
+        conn.close()
+        return jsonify({"message": "Product updated successfully."}), 200
+    except Exception as e:
+        print(f"Error updating product: {e}")
+        return jsonify({"message": f"Database Error: {str(e)}"}), 500
+
+
+@app.route('/api/products/<int:prod_id>', methods=['DELETE'])
+def delete_product(prod_id):
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute("DELETE FROM PRODUCTS WHERE PROD_ID = :1", [prod_id])
+        conn.commit()
+        
+        if cursor.rowcount == 0:
+            cursor.close()
+            conn.close()
+            return jsonify({"message": "Product not found."}), 404
+        
+        cursor.close()
+        conn.close()
+        return jsonify({"message": "Product deleted successfully."}), 200
+    except Exception as e:
+        print(f"Error deleting product: {e}")
+        return jsonify({"message": f"Database Error: {str(e)}"}), 500
+
+
+# ============================
+# TRANSACTIONS
+# ============================
+@app.route('/api/transactions', methods=['POST'])
+def create_transaction():
+    data = request.get_json(silent=True)
+    if data is None:
+        return jsonify({"message": "Invalid or missing JSON payload."}), 400
+
+    items = data.get('items', [])
+    payment_method = data.get('payment_method', 'CASH')
+    amount_paid = data.get('amount_paid', 0)
+    total_amount = data.get('total_amount', 0)
+    tax_amount = data.get('tax_amount', 0)
+
+    if not items or len(items) == 0:
+        return jsonify({"message": "Transaction must contain at least one item."}), 400
+
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Create transaction record (you may need to create TRANSACTIONS and TRANSACTION_ITEMS tables)
+        # For now, we'll just update stock quantities for each product
+        
+        for item in items:
+            prod_id = item.get('prod_id')
+            quantity = item.get('quantity', 0)
+            
+            if not prod_id or quantity <= 0:
+                continue
+            
+            # Deduct from stock
+            cursor.execute(
+                "UPDATE PRODUCTS SET STOCK_QTY = STOCK_QTY - :1 WHERE PROD_ID = :2",
+                [quantity, prod_id]
+            )
+        
+        conn.commit()
+        cursor.close()
+        conn.close()
+        
+        return jsonify({"message": "Transaction completed successfully."}), 201
+    except Exception as e:
+        print(f"Error creating transaction: {e}")
+        return jsonify({"message": f"Database Error: {str(e)}"}), 500
+
+
+@app.route('/api/transactions', methods=['GET'])
+def get_transactions():
+    try:
+        # This endpoint returns mock data since we haven't created transaction tables yet
+        # In production, query actual TRANSACTIONS table
+        transactions = [
+            {
+                "id": 1001,
+                "date": "2026-05-13T10:45:00",
+                "items": [],
+                "subtotal": 0,
+                "tax_amount": 0,
+                "total_amount": 0,
+                "payment_method": "CASH",
+                "amount_paid": 0
+            }
+        ]
+        return jsonify({"transactions": transactions}), 200
+    except Exception as e:
+        print(f"Error retrieving transactions: {e}")
+        return jsonify({"message": f"Database Error: {str(e)}"}), 500
+
+
 # ============================
 # TEST ROUTE (VERY IMPORTANT)
 # ============================
