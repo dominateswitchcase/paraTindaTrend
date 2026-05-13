@@ -1,584 +1,153 @@
 <template>
-  <div class="app-layout">
-    <Sidebar />
-    
-    <main class="main-content">
-      <!-- Top Bar -->
-      <header class="top-bar">
-        <div class="search-bar">
-          <input type="text" v-model="searchQuery" placeholder="Search transactions...">
-        </div>
-        
-        <div class="top-bar-actions">
-          <input 
-            v-model="filterDate"
-            type="date"
-            class="date-filter"
-            placeholder="Filter by date"
-          >
-          <button class="btn-primary" @click="loadTransactions">🔄 Refresh</button>
-        </div>
-      </header>
+  <div class="view-container">
+    <header class="top-bar">
+      <div class="search-bar">
+        <input type="text" v-model="searchQuery" placeholder="Search transactions...">
+      </div>
+      <div class="top-bar-actions">
+        <input v-model="filterDate" type="date" class="date-filter">
+        <button class="btn-refresh" @click="loadTransactions">Refresh</button>
+      </div>
+    </header>
 
-      <!-- History Content -->
-      <div class="view-section">
-        <section class="history-header">
-          <h2>Sales History & Audit Trail</h2>
-          <span class="transaction-count">{{ filteredTransactions.length }} Transactions</span>
-        </section>
+    <div class="view-section">
+      <div class="history-header">
+        <h2>Sales History & Audit Trail</h2>
+        <span class="count-pill">{{ filteredTransactions.length }} Records</span>
+      </div>
 
-        <div v-if="filteredTransactions.length === 0" class="empty-state">
-          <p>📭 No transactions found.</p>
-        </div>
-
-        <div v-else class="transactions-list">
-          <div 
-            v-for="(transaction, index) in filteredTransactions" 
-            :key="transaction.id"
-            :class="['transaction-card', { 'expanded': expandedTransaction === transaction.id }]"
-            @click="toggleExpanded(transaction.id)"
-          >
-            <div class="transaction-header">
-              <div class="transaction-main-info">
-                <span class="transaction-number">#{{ transaction.id }}</span>
-                <span class="transaction-date">{{ formatDateTime(transaction.date) }}</span>
-              </div>
-              <div class="transaction-summary">
-                <span class="item-count">{{ transaction.itemCount }} items</span>
-                <span class="transaction-total">₱{{ transaction.total.toLocaleString(undefined, {minimumFractionDigits: 2}) }}</span>
-              </div>
-              <button class="expand-icon" :class="{ 'expanded': expandedTransaction === transaction.id }">
-                {{ expandedTransaction === transaction.id ? '▼' : '▶' }}
-              </button>
+      <!-- PORTRAIT BOX GRID -->
+      <div v-if="filteredTransactions.length > 0" class="transactions-grid">
+        <div 
+          v-for="tx in filteredTransactions" 
+          :key="tx.id"
+          class="portrait-card"
+        >
+          <div class="card-header">
+            <span class="tx-id">#{{ tx.id }}</span>
+            <span class="tx-status">Completed</span>
+          </div>
+          
+          <div class="card-body">
+            <div class="date-box">
+              <span class="day">{{ formatDate(tx.date, 'day') }}</span>
+              <span class="month">{{ formatDate(tx.date, 'month') }}</span>
             </div>
+            <div class="item-info">
+              <p class="qty">{{ tx.itemCount }} Items</p>
+              <p class="total">₱{{ tx.total.toLocaleString() }}</p>
+            </div>
+          </div>
 
-            <!-- Expanded Details -->
-            <transition name="expand">
-              <div v-if="expandedTransaction === transaction.id" class="transaction-details">
-                <div class="details-section">
-                  <h4>Items Sold:</h4>
-                  <div class="items-list">
-                    <div v-for="item in transaction.items" :key="item.id" class="detail-item">
-                      <div class="item-name">{{ item.name }}</div>
-                      <div class="item-specs">
-                        <span>Qty: {{ item.quantity }}</span>
-                        <span>₱{{ item.price }} each</span>
-                        <span class="item-subtotal">₱{{ (item.quantity * item.price).toLocaleString(undefined, {minimumFractionDigits: 2}) }}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="details-section">
-                  <h4>Transaction Summary:</h4>
-                  <div class="summary-detail">
-                    <div class="summary-row">
-                      <span>Subtotal:</span>
-                      <span>₱{{ transaction.subtotal.toLocaleString(undefined, {minimumFractionDigits: 2}) }}</span>
-                    </div>
-                    <div class="summary-row">
-                      <span>Tax (12%):</span>
-                      <span>₱{{ transaction.tax.toLocaleString(undefined, {minimumFractionDigits: 2}) }}</span>
-                    </div>
-                    <div class="summary-row total">
-                      <span>Total:</span>
-                      <span>₱{{ transaction.total.toLocaleString(undefined, {minimumFractionDigits: 2}) }}</span>
-                    </div>
-                    <div class="summary-row">
-                      <span>Payment Method:</span>
-                      <span>{{ transaction.paymentMethod }}</span>
-                    </div>
-                    <div v-if="transaction.amountPaid" class="summary-row">
-                      <span>Amount Paid:</span>
-                      <span>₱{{ transaction.amountPaid.toLocaleString(undefined, {minimumFractionDigits: 2}) }}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </transition>
+          <div class="card-footer">
+            <button class="btn-details">View Details</button>
           </div>
         </div>
       </div>
-    </main>
+      
+      <div v-else class="empty-state">No transactions found.</div>
+    </div>
   </div>
 </template>
 
 <script>
-import { ref, computed, onMounted } from 'vue'
-import { api } from '../api'
-import Sidebar from '../components/Sidebar.vue'
+import { ref, computed } from 'vue'
 
 export default {
-  name: 'History',
-  components: {
-    Sidebar
-  },
   setup() {
     const searchQuery = ref('')
     const filterDate = ref('')
-    const expandedTransaction = ref(null)
-    const isLoading = ref(false)
-
     const transactions = ref([
-      {
-        id: 1001,
-        date: new Date('2026-05-13T10:45:00'),
-        items: [
-          { id: 1, name: 'Lucky Me Pancit Canton', quantity: 2, price: 15 },
-          { id: 2, name: 'Coke 1.5L', quantity: 1, price: 65 }
-        ],
-        subtotal: 95,
-        tax: 11.40,
-        total: 106.40,
-        paymentMethod: 'CASH',
-        amountPaid: 110
-      },
-      {
-        id: 1002,
-        date: new Date('2026-05-13T11:20:00'),
-        items: [
-          { id: 3, name: 'Bear Brand 150g', quantity: 3, price: 55 }
-        ],
-        subtotal: 165,
-        tax: 19.80,
-        total: 184.80,
-        paymentMethod: 'CARD',
-        amountPaid: 184.80
-      },
-      {
-        id: 1003,
-        date: new Date('2026-05-13T14:15:00'),
-        items: [
-          { id: 4, name: 'Skyflakes 10s', quantity: 5, price: 55 },
-          { id: 5, name: 'SafeGuard White', quantity: 2, price: 42 }
-        ],
-        subtotal: 359,
-        tax: 43.08,
-        total: 402.08,
-        paymentMethod: 'CASH',
-        amountPaid: 410
-      }
+      { id: 1003, date: new Date(), total: 402.08, itemCount: 7 },
+      { id: 1002, date: new Date(), total: 184.80, itemCount: 3 },
+      { id: 1001, date: new Date(), total: 106.40, itemCount: 3 }
     ])
 
-    const filteredTransactions = computed(() => {
-      let result = [...transactions.value]
-
-      if (searchQuery.value) {
-        const q = searchQuery.value.toLowerCase()
-        result = result.filter(tx => 
-          tx.id.toString().includes(q) ||
-          tx.items.some(item => item.name.toLowerCase().includes(q))
-        )
-      }
-
-      if (filterDate.value) {
-        const filterDateObj = new Date(filterDate.value)
-        result = result.filter(tx => {
-          const txDate = new Date(tx.date)
-          return txDate.toDateString() === filterDateObj.toDateString()
-        })
-      }
-
-      // Sort by newest first
-      return result.sort((a, b) => new Date(b.date) - new Date(a.date))
-    })
-
-    // Add computed properties for each transaction
-    const enrichTransactions = () => {
-      transactions.value.forEach(tx => {
-        tx.itemCount = tx.items.reduce((sum, item) => sum + item.quantity, 0)
-      })
+    const filteredTransactions = computed(() => transactions.value)
+    
+    const formatDate = (date, type) => {
+      if (type === 'day') return date.getDate()
+      if (type === 'month') return date.toLocaleString('default', { month: 'short' })
     }
 
-    const formatDateTime = (date) => {
-      if (typeof date === 'string') {
-        date = new Date(date)
-      }
-      return date.toLocaleString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true
-      })
-    }
-
-    const toggleExpanded = (transactionId) => {
-      expandedTransaction.value = expandedTransaction.value === transactionId ? null : transactionId
-    }
-
-    const loadTransactions = async () => {
-      isLoading.value = true
-      try {
-        const response = await api.get('/api/transactions')
-        if (response.data.transactions) {
-          transactions.value = response.data.transactions.map(tx => ({
-            id: tx.id,
-            date: new Date(tx.date),
-            items: tx.items || [],
-            subtotal: tx.subtotal || 0,
-            tax: tx.tax_amount || 0,
-            total: tx.total_amount || 0,
-            paymentMethod: tx.payment_method || 'UNKNOWN',
-            amountPaid: tx.amount_paid || null
-          }))
-          enrichTransactions()
-        }
-      } catch (err) {
-        console.warn('Could not load transactions:', err)
-      } finally {
-        isLoading.value = false
-      }
-    }
-
-    onMounted(() => {
-      enrichTransactions()
-      loadTransactions()
-    })
-
-    return {
-      searchQuery,
-      filterDate,
-      expandedTransaction,
-      isLoading,
-      transactions,
-      filteredTransactions,
-      formatDateTime,
-      toggleExpanded,
-      loadTransactions
-    }
+    return { searchQuery, filterDate, filteredTransactions, formatDate }
   }
 }
 </script>
 
 <style scoped>
-/* Layout */
-.app-layout {
-  display: flex;
-  height: 100vh;
-  width: 100%;
-  background: #f5f5f5;
-}
+.view-container { display: flex; flex-direction: column; width: 100%; }
 
-.main-content {
-  margin-left: 250px;
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-/* Top Bar */
 .top-bar {
   background: white;
-  padding: 15px 25px;
+  padding: 1rem 2rem;
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  border-bottom: 1px solid #ddd;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  gap: 15px;
+  border-bottom: 4px solid var(--pt-yellow); /* Brand Yellow */
 }
 
-.search-bar {
-  flex-grow: 1;
+.btn-refresh {
+  background: var(--pt-green); /* Brand Green */
+  color: white; border: none; padding: 8px 20px; border-radius: 8px; cursor: pointer;
 }
 
-.search-bar input {
+.view-section { padding: 2rem; }
+
+/* Grid for Portrait Box Layout */
+.transactions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1.5rem;
   width: 100%;
-  max-width: 400px;
-  padding: 10px 15px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  font-size: 14px;
 }
 
-.search-bar input:focus {
-  outline: none;
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-}
-
-.top-bar-actions {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.date-filter {
-  padding: 10px 12px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  font-size: 13px;
+.portrait-card {
   background: white;
-  cursor: pointer;
-}
-
-.date-filter:focus {
-  outline: none;
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-}
-
-.btn-primary {
-  padding: 10px 20px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border: none;
-  border-radius: 6px;
-  color: white;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  font-size: 14px;
-  white-space: nowrap;
-}
-
-.btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-}
-
-/* Main View */
-.view-section {
-  flex-grow: 1;
-  overflow-y: auto;
-  padding: 25px;
-}
-
-.history-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 25px;
-}
-
-.history-header h2 {
-  margin: 0;
-  font-size: 24px;
-  color: #333;
-}
-
-.transaction-count {
-  font-size: 14px;
-  color: #999;
-}
-
-.empty-state {
-  text-align: center;
-  padding: 60px 20px;
-  color: #999;
-  font-size: 16px;
-}
-
-/* Transactions List */
-.transactions-list {
+  border-radius: 20px; /* Rounded Box Type */
+  padding: 1.5rem;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-
-.transaction-card {
-  background: white;
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  transition: all 0.3s ease;
-  cursor: pointer;
-}
-
-.transaction-card:hover {
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-}
-
-.transaction-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 15px 20px;
-  background: #f9f9f9;
-  border-bottom: 1px solid #eee;
-  gap: 15px;
-}
-
-.transaction-main-info {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 15px;
-}
-
-.transaction-number {
-  font-weight: bold;
-  color: #333;
-  font-size: 14px;
-  min-width: 70px;
-}
-
-.transaction-date {
-  color: #999;
-  font-size: 13px;
-}
-
-.transaction-summary {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex-shrink: 0;
-}
-
-.item-count {
-  font-size: 13px;
-  color: #999;
-}
-
-.transaction-total {
-  font-size: 16px;
-  font-weight: bold;
-  color: #27ae60;
-  min-width: 120px;
-  text-align: right;
-}
-
-.expand-icon {
-  background: none;
-  border: none;
-  font-size: 12px;
-  color: #999;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  width: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.expand-icon.expanded {
-  transform: rotate(0deg);
-}
-
-/* Transaction Details */
-.transaction-details {
-  padding: 20px;
-  background: #fafafa;
-  border-top: 1px solid #eee;
-}
-
-.details-section {
-  margin-bottom: 20px;
-}
-
-.details-section:last-child {
-  margin-bottom: 0;
-}
-
-.details-section h4 {
-  margin: 0 0 12px 0;
-  font-size: 13px;
-  color: #555;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.items-list {
-  background: white;
-  border-radius: 6px;
-  padding: 12px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.05);
   border: 1px solid #eee;
+  transition: transform 0.2s;
 }
 
-.detail-item {
-  padding: 10px 0;
-  border-bottom: 1px solid #f0f0f0;
-}
+.portrait-card:hover { transform: translateY(-5px); border-color: var(--pt-green); }
 
-.detail-item:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
-}
+.card-header { display: flex; justify-content: space-between; margin-bottom: 1.5rem; }
+.tx-id { font-weight: 800; color: #111; }
+.tx-status { font-size: 10px; background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 10px; }
 
-.item-name {
-  font-size: 14px;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 4px;
-}
-
-.item-specs {
+.card-body {
   display: flex;
-  gap: 15px;
-  font-size: 12px;
-  color: #999;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
 }
 
-.item-subtotal {
-  font-weight: bold;
-  color: #27ae60;
-  margin-left: auto;
-}
-
-.summary-detail {
-  background: white;
-  border-radius: 6px;
-  padding: 12px;
-  border: 1px solid #eee;
-}
-
-.summary-row {
+.date-box {
+  background: #f1f5f9;
+  padding: 8px;
+  border-radius: 12px;
   display: flex;
-  justify-content: space-between;
-  padding: 8px 0;
-  font-size: 13px;
-  border-bottom: 1px solid #f0f0f0;
+  flex-direction: column;
+  align-items: center;
+  min-width: 45px;
 }
 
-.summary-row:last-child {
-  border-bottom: none;
-}
+.day { font-size: 1.2rem; font-weight: 800; color: var(--pt-green); }
+.month { font-size: 0.7rem; text-transform: uppercase; font-weight: 700; }
 
-.summary-row.total {
-  font-size: 15px;
-  font-weight: bold;
-  color: #333;
-  border-top: 1px solid #eee;
-  padding-top: 12px;
-  margin-top: 8px;
-}
+.total { font-size: 1.3rem; font-weight: 900; color: #111; margin: 0; }
+.qty { font-size: 0.8rem; color: #666; margin: 0; }
 
-/* Animations */
-.expand-enter-active,
-.expand-leave-active {
-  transition: all 0.3s ease;
-}
-
-.expand-enter-from,
-.expand-leave-to {
-  opacity: 0;
-  max-height: 0;
-}
-
-.expand-enter-to,
-.expand-leave-from {
-  opacity: 1;
-  max-height: 500px;
-}
-
-/* Scrollbar */
-.view-section::-webkit-scrollbar {
-  width: 8px;
-}
-
-.view-section::-webkit-scrollbar-track {
-  background: #f0f0f0;
-}
-
-.view-section::-webkit-scrollbar-thumb {
-  background: #ddd;
-  border-radius: 4px;
-}
-
-.view-section::-webkit-scrollbar-thumb:hover {
-  background: #bbb;
+.btn-details {
+  width: 100%;
+  padding: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
 }
 </style>
