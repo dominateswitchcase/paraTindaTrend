@@ -336,6 +336,91 @@ const sellItem = (item) => {
   }
 };
 
+<<<<<<< Updated upstream
+=======
+const logout = () => {
+  router.push('/login');
+};
+
+const setAddProductFeedback = (message, type = 'error') => {
+  addProductFeedback.message = message;
+  addProductFeedback.type = type;
+};
+
+const validateAddProductForm = () => {
+  if (!addProductForm.name.trim()) {
+    setAddProductFeedback('Product name is required.', 'error');
+    return false;
+  }
+  if (addProductForm.price === null || addProductForm.price <= 0) {
+    setAddProductFeedback('Price must be greater than zero.', 'error');
+    return false;
+  }
+  if (addProductForm.stock === null || addProductForm.stock < 0) {
+    setAddProductFeedback('Stock quantity must be zero or greater.', 'error');
+    return false;
+  }
+  if (!addProductForm.detail_value || !addProductForm.detail_value.toString().trim()) {
+    setAddProductFeedback('Expiration date or warranty value is required.', 'error');
+    return false;
+  }
+  return true;
+};
+
+const loadProducts = async () => {
+  try {
+    const response = await api.get('/api/products');
+    inventory.value = response.data.products.map((item) => ({
+      id: item.prod_id,
+      name: item.name,
+      price: item.price,
+      stock: item.stock_qty,
+      category: item.category,
+      expiry: item.category === 'GROCERY' ? item.detail_value : '',
+      image: null
+    }));
+  } catch (err) {
+    console.warn('Could not load backend products:', err);
+  }
+};
+
+const registerProduct = async () => {
+  if (!validateAddProductForm()) {
+    return;
+  }
+
+  addProductLoading.value = true;
+  setAddProductFeedback('', '');
+
+  try {
+    const response = await api.post('/api/products', {
+      name: addProductForm.name,
+      price: addProductForm.price,
+      stock: addProductForm.stock,
+      category: addProductForm.category,
+      detail_value: addProductForm.detail_value
+    });
+    setAddProductFeedback(response.data.message || 'Product saved successfully.', 'success');
+    await loadProducts();
+    addProductForm.name = '';
+    addProductForm.price = null;
+    addProductForm.stock = null;
+    addProductForm.category = 'GROCERY';
+    addProductForm.detail_value = '';
+    uploadPreview.value = null;
+  } catch (err) {
+    const message = err.response?.data?.message || 'Failed to submit product.';
+    setAddProductFeedback(message, 'error');
+  } finally {
+    addProductLoading.value = false;
+  }
+};
+
+onMounted(() => {
+  loadProducts();
+});
+
+>>>>>>> Stashed changes
 // --- MOCK IMAGE UPLOAD LOGIC ---
 const handleMockUpload = (e) => {
   const file = e.target.files[0];
