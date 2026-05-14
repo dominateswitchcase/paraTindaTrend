@@ -13,10 +13,10 @@ CORS(app)
 # ============================
 
 # Use environment variables for runtime configuration
-app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get(
-    'DATABASE_URL',
-    'oracle+oracledb://system:dominiccasaul12345@localhost:1521/?service_name=xe'
-)
+database_url = os.environ.get('DATABASE_URL')
+if not database_url:
+    raise ValueError('DATABASE_URL environment variable is not set. Please configure it before running.')
+app.config['SQLALCHEMY_DATABASE_URI'] = database_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db = SQLAlchemy(app)
@@ -83,10 +83,17 @@ class TransactionItem(db.Model):
 
 
 def get_db_connection():
+    user = os.environ.get('ORACLE_USER')
+    password = os.environ.get('ORACLE_PASSWORD')
+    dsn = os.environ.get('ORACLE_DSN')
+    
+    if not all([user, password, dsn]):
+        raise ValueError('Missing required Oracle environment variables: ORACLE_USER, ORACLE_PASSWORD, ORACLE_DSN')
+    
     return oracledb.connect(
-        user=os.environ.get('ORACLE_USER', 'system'),
-        password=os.environ.get('ORACLE_PASSWORD', 'dominiccasaul12345'),
-        dsn=os.environ.get('ORACLE_DSN', 'localhost:1521/xe')
+        user=user,
+        password=password,
+        dsn=dsn
     )
 
 
