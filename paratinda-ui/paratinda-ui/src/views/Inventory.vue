@@ -53,10 +53,13 @@
               <button class="btn-edit" @click="openEditModal(item)">Edit / View</button>
             </div>
           </div>
-          
-          <div v-if="filteredInventory.length === 0" class="empty-state">
-            <p>📭 No products match your search.</p>
-          </div>
+        
+        <div v-if="isLoadingProducts" class="empty-state">
+          <p>⏳ Loading products...</p>
+        </div>
+        <div v-else-if="filteredInventory.length === 0" class="empty-state">
+          <p>📭 No products match your search.</p>
+        </div>
         </div>
       </div>
     </main>
@@ -248,13 +251,7 @@ export default {
     const isLoading = ref(false)
     const isEditMode = ref(false)
 
-    const inventory = ref([
-      { id: 1, name: 'Lucky Me Pancit Canton', price: 15, stock: 4, category: 'GROCERY', expiry: '2026-05-15', image: null },
-      { id: 2, name: 'Coke 1.5L', price: 65, stock: 12, category: 'GENERAL', expiry: '2027-01-01', image: null },
-      { id: 3, name: 'Bear Brand 150g', price: 55, stock: 2, category: 'GROCERY', expiry: '2026-05-20', image: null },
-      { id: 4, name: 'Skyflakes 10s', price: 55, stock: 20, category: 'GENERAL', expiry: '2026-12-01', image: null },
-      { id: 5, name: 'SafeGuard White', price: 42, stock: 8, category: 'GENERAL', expiry: '2028-01-01', image: null }
-    ])
+    const inventory = ref([])
 
     const addForm = reactive({
       name: '',
@@ -344,11 +341,14 @@ export default {
       }
       return true
     }
+      const isLoadingProducts = ref(false)
 
-    const loadProducts = async () => {
-      try {
-        const response = await api.get('/api/products')
-        inventory.value = response.data.products.map((item) => ({
+      // Updated loadProducts:
+      const loadProducts = async () => {
+        isLoadingProducts.value = true
+        try {
+          const response = await api.get('/api/products')
+          inventory.value = response.data.products.map((item) => ({
           id: item.prod_id,
           name: item.name,
           price: item.price,
@@ -357,11 +357,12 @@ export default {
           expiry: item.detail_value || '',
           image: item.picture || null
         }))
-      } catch (err) {
-        console.warn('Could not load backend products:', err)
+        } catch (err) {
+          console.warn('Could not load backend products:', err)
+        } finally {
+          isLoadingProducts.value = false
+        }
       }
-    }
-
     const handleUpload = (e) => {
       const file = e.target.files[0]
       if (file) {
@@ -504,7 +505,6 @@ export default {
   }
 }
 </script>
-
 <style scoped>
 /* Layout */
 .app-layout {
@@ -519,6 +519,7 @@ export default {
   flex: 1;
   display: flex;
   flex-direction: column;
+  height: 100vh;
   overflow: hidden;
   min-height: 100vh;
 }
@@ -533,6 +534,7 @@ export default {
   gap: 16px;
   border-bottom: 1px solid var(--border);
   box-shadow: 0 15px 30px rgba(15, 118, 110, 0.08);
+  flex-shrink: 0;
 }
 
 .search-bar {
@@ -599,6 +601,7 @@ export default {
 .view-section {
   flex: 1;
   overflow-y: auto;
+  min-height: 0;
   padding: 28px;
   box-sizing: border-box;
 }
@@ -625,7 +628,7 @@ export default {
 /* Product Grid */
 .product-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(4, 1fr);
   gap: 22px;
 }
 
@@ -659,7 +662,7 @@ export default {
 
 .prod-image {
   width: 100%;
-  height: 200px;
+  height: 140px;
   background: var(--surface-soft);
   display: flex;
   align-items: center;
@@ -703,13 +706,13 @@ export default {
 }
 
 .prod-details {
-  padding: 18px 18px 20px;
+  padding: 12px 12px 14px;
 }
 
 .grab-category {
   display: inline-block;
   margin-bottom: 10px;
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text-secondary);
   font-weight: 700;
   text-transform: uppercase;
@@ -718,7 +721,7 @@ export default {
 
 .prod-details h4 {
   margin: 0 0 10px 0;
-  font-size: 18px;
+  font-size: 16px;
   color: var(--text-primary);
   line-height: 1.3;
   max-height: 3.6em;
@@ -727,14 +730,14 @@ export default {
 
 .price {
   margin: 0 0 10px 0;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--primary);
 }
 
 .expiry-text {
   margin: 0 0 16px 0;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-secondary);
 }
 
@@ -994,20 +997,6 @@ export default {
 
   .row-group {
     grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 560px) {
-  .app-layout {
-    flex-direction: column;
-  }
-
-  .product-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .btn-primary {
-    width: 100%;
   }
 }
 </style>

@@ -18,32 +18,26 @@
 
           <div class="product-grid">
             <div 
-              v-for="item in filteredProducts" 
-              :key="item.id" 
-              :class="['pos-card', { 'out-of-stock': item.stock === 0 }]"
-              @click="selectProduct(item)"
-            >
-              <div class="card-image">
-                <img v-if="item.image" :src="item.image" />
-                <span v-else class="img-placeholder">📦</span>
-              </div>
-              <div class="card-info">
-                <h4>{{ item.name }}</h4>
-                <p class="price">₱ {{ item.price }}</p>
-                <p class="stock-info">Stock: {{ item.stock }}</p>
-                <button 
-                  class="btn-add-to-cart"
-                  :disabled="item.stock === 0"
-                  @click.stop="addToCart(item)"
-                >
-                  {{ item.stock === 0 ? 'Out of Stock' : '+ Add' }}
-                </button>
-              </div>
-            </div>
-
-            <div v-if="filteredProducts.length === 0" class="empty-state">
-              <p>No products found.</p>
-            </div>
+  v-for="item in filteredProducts" 
+  :key="item.id" 
+  :class="['pos-card', { 'out-of-stock': item.stock === 0 }]"
+  @click="selectProduct(item)"
+>
+  <div class="card-image">
+    <img v-if="item.image" :src="item.image" />
+    <span v-else class="img-placeholder">📦</span>
+  </div>
+  <div class="card-info">
+    <h4>{{ item.name }}</h4>
+    <p class="price">₱ {{ item.price }}</p>
+  </div>
+</div>
+          <div v-if="isLoadingProducts" class="empty-state">
+            <p>⏳ Loading products...</p>
+          </div>
+          <div v-else-if="filteredProducts.length === 0" class="empty-state">
+            <p>No products found.</p>
+          </div>
           </div>
         </section>
 
@@ -202,17 +196,11 @@ export default {
     const cashDrawer = ref(5000.00)
     const paymentMethod = ref('CASH')
     const amountReceived = ref(0)
-
+    const isLoadingProducts = ref(false)
     const feedback = reactive({ message: '', type: '' })
     const paymentFeedback = reactive({ message: '', type: '' })
-
-    const inventory = ref([
-      { id: 1, name: 'Lucky Me Pancit Canton', price: 15, stock: 4, category: 'GROCERY', image: null },
-      { id: 2, name: 'Coke 1.5L', price: 65, stock: 12, category: 'GENERAL', image: null },
-      { id: 3, name: 'Bear Brand 150g', price: 55, stock: 2, category: 'GROCERY', image: null },
-      { id: 4, name: 'Skyflakes 10s', price: 55, stock: 20, category: 'GENERAL', image: null },
-      { id: 5, name: 'SafeGuard White', price: 42, stock: 8, category: 'GENERAL', image: null }
-    ])
+  
+    const inventory = ref([])
 
     const filteredProducts = computed(() => {
       if (!searchQuery.value) return inventory.value
@@ -249,22 +237,24 @@ export default {
       return true
     })
 
-    const loadProducts = async () => {
-      try {
-        const response = await api.get('/api/products')
-        inventory.value = response.data.products.map((item) => ({
-          id: item.prod_id,
-          name: item.name,
-          price: item.price,
-          stock: item.stock_qty,
-          category: item.category,
-          image: item.picture || null
-        }))
-      } catch (err) {
-        console.warn('Could not load backend products:', err)
-      }
-    }
-
+          const loadProducts = async () => {
+          isLoadingProducts.value = true
+          try {
+            const response = await api.get('/api/products')
+            inventory.value = response.data.products.map((item) => ({
+              id: item.prod_id,
+              name: item.name,
+              price: item.price,
+              stock: item.stock_qty,
+              category: item.category,
+              image: item.picture || null
+            }))
+          } catch (err) {
+            console.warn('Could not load backend products:', err)
+          } finally {
+            isLoadingProducts.value = false
+          }
+        }
     const selectProduct = (item) => {
       if (item.stock > 0) {
         addToCart(item)
@@ -390,6 +380,7 @@ export default {
       cart,
       showPaymentModal,
       isProcessing,
+      isLoadingProducts,
       cashDrawer,
       paymentMethod,
       amountReceived,
@@ -421,15 +412,19 @@ export default {
 /* Layout */
 .app-layout {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
   width: 100%;
   background: var(--bg);
+  overflow: hidden;
 }
 
 .main-content {
   margin-left: 260px;
   flex: 1;
+  height: 100vh;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .pos-container {
@@ -437,9 +432,10 @@ export default {
   gap: 24px;
   padding: 24px 28px 28px;
   box-sizing: border-box;
-  min-height: calc(100vh - 28px);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
-
 /* Products Section */
 .products-section {
   flex: 1;
@@ -449,9 +445,10 @@ export default {
   background: var(--surface);
   border-radius: 24px;
   box-shadow: var(--shadow);
+  min-height: 0;
 }
-
 .section-header {
+  flex-shrink: 0;
   padding: 24px 28px;
   border-bottom: 1px solid var(--border);
   display: flex;
@@ -483,46 +480,45 @@ export default {
   box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.12);
   background: var(--surface);
 }
-
 .product-grid {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 24px 24px 20px;
+  padding: 16px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  align-content: start;
 }
-
 .pos-card {
-  background: var(--surface-soft);
-  border-radius: 24px;
+  background: var(--surface);
+  border-radius: 20px;
   overflow: hidden;
   cursor: pointer;
   transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
-  border: 1px solid transparent;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
 }
 
 .pos-card:hover {
   transform: translateY(-4px);
   border-color: rgba(15, 118, 110, 0.16);
-  box-shadow: 0 18px 40px rgba(15, 118, 110, 0.12);
+  box-shadow: 0 22px 50px rgba(15, 118, 110, 0.12);
 }
 
 .pos-card.out-of-stock {
   opacity: 0.75;
   cursor: not-allowed;
 }
-
 .card-image {
   width: 100%;
-  height: 160px;
+  height: 110px;
   background: #eafdfb;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
 }
-
 .card-image img {
   width: 100%;
   height: 100%;
@@ -532,40 +528,39 @@ export default {
 .img-placeholder {
   font-size: 40px;
 }
-
 .card-info {
-  padding: 18px 18px 22px;
+  padding: 8px 10px 10px;
 }
-
 .card-info h4 {
-  margin: 0 0 10px 0;
-  font-size: 16px;
+  margin: 0;
+  font-size: 12px;
   color: var(--text-primary);
-  line-height: 1.35;
-  min-height: 3.4em;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-
 .price {
-  margin: 0 0 8px 0;
-  font-size: 15px;
+  margin: 0;
+  font-size: 12px;
   font-weight: 700;
   color: var(--success);
 }
 
 .stock-info {
-  margin: 0 0 14px 0;
-  font-size: 12px;
+  margin: 0 0 8px 0;
+  font-size: 11px;
   color: var(--text-secondary);
 }
 
 .btn-add-to-cart {
   width: 100%;
-  padding: 12px 14px;
+  padding: 8px 10px;
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
   border: none;
-  border-radius: 16px;
+  border-radius: 12px;
   color: white;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   transition: transform 0.25s ease, box-shadow 0.25s ease;
@@ -590,7 +585,8 @@ export default {
 
 /* Transaction Sidebar */
 .transaction-sidebar {
-  width: 360px;
+  width: 320px;
+  flex-shrink: 0;
   background: var(--surface);
   border-radius: 24px;
   border: 1px solid var(--border);
@@ -598,6 +594,7 @@ export default {
   flex-direction: column;
   overflow: hidden;
   box-shadow: var(--shadow);
+  min-height: 0;
 }
 
 .sidebar-header {
@@ -1014,7 +1011,7 @@ export default {
 @media (max-width: 1200px) {
   .pos-container {
     flex-direction: column;
-    min-height: auto;
+    /* min-height: auto; */
   }
 
   .transaction-sidebar {

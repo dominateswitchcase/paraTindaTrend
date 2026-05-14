@@ -193,6 +193,10 @@ def add_product():
         sql = """INSERT INTO PRODUCTS (NAME, PRICE, STOCK_QTY, CATEGORY, DETAIL_VALUE, PICTURE) 
                  VALUES (:1, :2, :3, :4, :5, :6)"""
         picture_value = picture if picture else None
+        
+        # Set input sizes for CLOB column to handle large base64 strings
+        cursor.setinputsizes(None, None, None, None, None, oracledb.DB_TYPE_CLOB)
+        
         cursor.execute(sql, [
             name,
             price,
@@ -211,7 +215,6 @@ def add_product():
         print(f"Error: {e}")
         return jsonify({"message": f"Database Error: {str(e)}"}), 500
 
-
 @app.route('/api/products', methods=['GET'])
 def list_products():
     try:
@@ -223,27 +226,32 @@ def list_products():
         cursor.execute(
             "SELECT PROD_ID, NAME, PRICE, STOCK_QTY, CATEGORY, DETAIL_VALUE, PICTURE FROM PRODUCTS ORDER BY NAME"
         )
-        rows = [
-            {
+        rows = []
+        for r in cursor.fetchall():
+            # Read CLOB picture value properly
+            picture = r[6]
+            if picture is not None:
+                try:
+                    picture = picture.read()  # ← this is the key fix for Oracle CLOB
+                except AttributeError:
+                    picture = str(picture)    # already a string, use as-is
+
+            rows.append({
                 'prod_id': int(r[0]),
                 'name': r[1],
                 'price': float(r[2]) if r[2] is not None else None,
                 'stock_qty': int(r[3]) if r[3] is not None else 0,
                 'category': r[4],
                 'detail_value': r[5],
-                'picture': r[6]
-            }
-            for r in cursor.fetchall()
-        ]
+                'picture': picture
+            })
+
         cursor.close()
         conn.close()
         return jsonify({'products': rows}), 200
     except Exception as e:
         print(f"Error listing products: {e}")
-        return jsonify({"message": "Database Error: could not retrieve products."}), 500
-
-
-
+        return jsonify({"message": f"Database Error: {str(e)}"}), 500
 
 # ============================
 # PRODUCT UPDATE & DELETE
@@ -303,6 +311,15 @@ def update_product(prod_id):
         
         params.append(prod_id)
         sql = f"UPDATE PRODUCTS SET {', '.join(updates)} WHERE PROD_ID = :{len(params)}"
+        
+        # Set input sizes for CLOB column if picture is being updated
+        if picture is not None:
+            input_sizes = [None] * len(params)
+            # Find the position of the picture parameter and set it to DB_TYPE_CLOB
+            picture_index = len([u for u in updates if 'PICTURE' not in u])
+            input_sizes[picture_index] = oracledb.DB_TYPE_CLOB
+            cursor.setinputsizes(*input_sizes)
+        
         try:
             cursor.execute(sql, params)
         except Exception as update_err:
