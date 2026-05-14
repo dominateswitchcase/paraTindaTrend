@@ -1,3 +1,4 @@
+import './styles/modern-theme.css'
 import './assets/main.css'
 
 import { createApp } from 'vue'

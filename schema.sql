@@ -15,5 +15,6 @@ CREATE TABLE PRODUCTS (
     price NUMBER(10,2) NOT NULL,
     stock_qty NUMBER NOT NULL,
     category VARCHAR2(20) NOT NULL,
-    detail_value VARCHAR2(100)  -- For expiration date or warranty months
+    detail_value VARCHAR2(100),  -- For expiration date or warranty months
+    picture CLOB
 );

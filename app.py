@@ -47,10 +47,39 @@ class Product(db.Model):
     price = db.Column(db.Float, nullable=False)
     stock_qty = db.Column(db.Integer, nullable=False)
     category = db.Column(db.String(20), nullable=False)
+    picture = db.Column(db.Text)
 
     # Dynamic fields
     expiration_date = db.Column(db.Date)
     warranty_months = db.Column(db.Integer)
+
+
+class Transaction(db.Model):
+    __tablename__ = 'TRANSACTIONS'
+
+    transaction_id = db.Column(db.Integer, primary_key=True)
+    transaction_date = db.Column(db.DateTime, default=db.func.current_timestamp())
+    total_amount = db.Column(db.Float, nullable=False)
+    tax_amount = db.Column(db.Float, default=0)
+    payment_method = db.Column(db.String(20), default='CASH')
+    amount_paid = db.Column(db.Float, nullable=False)
+
+    # Relationship to items
+    items = db.relationship('TransactionItem', backref='transaction', lazy=True)
+
+
+class TransactionItem(db.Model):
+    __tablename__ = 'TRANSACTION_ITEMS'
+
+    item_id = db.Column(db.Integer, primary_key=True)
+    transaction_id = db.Column(db.Integer, db.ForeignKey('TRANSACTIONS.transaction_id'), nullable=False)
+    prod_id = db.Column(db.Integer, db.ForeignKey('PRODUCTS.prod_id'), nullable=False)
+    quantity = db.Column(db.Integer, nullable=False)
+    unit_price = db.Column(db.Float, nullable=False)
+    subtotal = db.Column(db.Float, nullable=False)
+
+    # Relationship to product
+    product = db.relationship('Product', backref='transaction_items')
 
 
 def get_db_connection():
@@ -59,6 +88,20 @@ def get_db_connection():
         password=os.environ.get('ORACLE_PASSWORD', 'dominiccasaul12345'),
         dsn=os.environ.get('ORACLE_DSN', 'localhost:1521/xe')
     )
+
+
+def picture_column_exists(cursor):
+    cursor.execute(
+        "SELECT COUNT(*) FROM USER_TAB_COLUMNS WHERE TABLE_NAME = 'PRODUCTS' AND COLUMN_NAME = 'PICTURE'"
+    )
+    return int(cursor.fetchone()[0]) > 0
+
+
+def ensure_picture_column(cursor):
+    if not picture_column_exists(cursor):
+        cursor.execute("ALTER TABLE PRODUCTS ADD PICTURE CLOB")
+        return True
+    return False
 
 
 # ============================
@@ -127,6 +170,8 @@ def add_product():
     if not name or not category or detail_value is None:
         return jsonify({"message": "Name, category, and detail value are required."}), 400
 
+    picture = data.get('picture')
+
     try:
         price = float(data.get('price', 0))
         stock = int(data.get('stock', 0))
@@ -142,15 +187,21 @@ def add_product():
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
-        sql = """INSERT INTO PRODUCTS (NAME, PRICE, STOCK_QTY, CATEGORY, DETAIL_VALUE) 
-                 VALUES (:1, :2, :3, :4, :5)"""
+        if not picture_column_exists(cursor):
+            ensure_picture_column(cursor)
+
+        sql = """INSERT INTO PRODUCTS (NAME, PRICE, STOCK_QTY, CATEGORY, DETAIL_VALUE, PICTURE) 
+                 VALUES (:1, :2, :3, :4, :5, :6)"""
+        picture_value = picture if picture else None
         cursor.execute(sql, [
             name,
             price,
             stock,
             category,
-            str(detail_value)
+            str(detail_value),
+            picture_value
         ])
+
         conn.commit()
         cursor.close()
         conn.close()
@@ -166,8 +217,11 @@ def list_products():
     try:
         conn = get_db_connection()
         cursor = conn.cursor()
+        if not picture_column_exists(cursor):
+            ensure_picture_column(cursor)
+
         cursor.execute(
-            "SELECT PROD_ID, NAME, PRICE, STOCK_QTY, CATEGORY, DETAIL_VALUE FROM PRODUCTS ORDER BY NAME"
+            "SELECT PROD_ID, NAME, PRICE, STOCK_QTY, CATEGORY, DETAIL_VALUE, PICTURE FROM PRODUCTS ORDER BY NAME"
         )
         rows = [
             {
@@ -176,7 +230,8 @@ def list_products():
                 'price': float(r[2]) if r[2] is not None else None,
                 'stock_qty': int(r[3]) if r[3] is not None else 0,
                 'category': r[4],
-                'detail_value': r[5]
+                'detail_value': r[5],
+                'picture': r[6]
             }
             for r in cursor.fetchall()
         ]
@@ -204,6 +259,7 @@ def update_product(prod_id):
     stock = data.get('stock')
     category = data.get('category')
     detail_value = data.get('detail_value')
+    picture = data.get('picture')
 
     try:
         if price is not None:
@@ -238,13 +294,27 @@ def update_product(prod_id):
         if detail_value:
             updates.append(f"DETAIL_VALUE = :{len(params) + 1}")
             params.append(str(detail_value))
+        if picture is not None:
+            updates.append(f"PICTURE = :{len(params) + 1}")
+            params.append(picture)
         
         if not updates:
             return jsonify({"message": "No fields to update."}), 400
         
         params.append(prod_id)
         sql = f"UPDATE PRODUCTS SET {', '.join(updates)} WHERE PROD_ID = :{len(params)}"
-        cursor.execute(sql, params)
+        try:
+            cursor.execute(sql, params)
+        except Exception as update_err:
+            if picture is not None and 'invalid identifier' in str(update_err).lower() and 'picture' in str(update_err).lower():
+                # Retry without picture if DB schema is not migrated yet
+                no_picture_updates = [u for u in updates if 'PICTURE' not in u]
+                no_picture_params = [p for u, p in zip(updates, params[:-1]) if 'PICTURE' not in u]
+                no_picture_params.append(prod_id)
+                sql = f"UPDATE PRODUCTS SET {', '.join(no_picture_updates)} WHERE PROD_ID = :{len(no_picture_params)}"
+                cursor.execute(sql, no_picture_params)
+            else:
+                raise
         conn.commit()
         
         if cursor.rowcount == 0:
@@ -282,8 +352,70 @@ def delete_product(prod_id):
         return jsonify({"message": f"Database Error: {str(e)}"}), 500
 
 
-# ============================
-# TRANSACTIONS
+@app.route('/api/dashboard', methods=['GET'])
+def get_dashboard_data():
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Get total stock
+        cursor.execute("SELECT SUM(STOCK_QTY) FROM PRODUCTS")
+        total_stock = cursor.fetchone()[0] or 0
+        
+        # Get total revenue (sum of all transaction totals)
+        cursor.execute("SELECT SUM(TOTAL_AMOUNT) FROM TRANSACTIONS")
+        total_revenue = cursor.fetchone()[0] or 0
+        
+        # Get inventory value (sum of price * stock for all products)
+        cursor.execute("SELECT SUM(PRICE * STOCK_QTY) FROM PRODUCTS")
+        inventory_value = cursor.fetchone()[0] or 0
+        
+        # Calculate expected tax (12% VAT on inventory value)
+        expected_tax = inventory_value * 0.12
+        
+        # Get stock by category
+        cursor.execute("""
+            SELECT CATEGORY, SUM(STOCK_QTY) 
+            FROM PRODUCTS 
+            GROUP BY CATEGORY
+        """)
+        category_stocks = dict(cursor.fetchall())
+        grocery_stock = category_stocks.get('GROCERY', 0)
+        general_stock = category_stocks.get('GENERAL', 0)
+        
+        # Get low stock items (stock <= 5)
+        cursor.execute("""
+            SELECT COUNT(*) FROM PRODUCTS WHERE STOCK_QTY <= 5 AND STOCK_QTY > 0
+        """)
+        low_stock_count = cursor.fetchone()[0]
+        
+        # Get near expiry items (for grocery, if detail_value is date within 30 days)
+        # This is simplified - assuming detail_value for grocery is date string
+        cursor.execute("""
+            SELECT COUNT(*) FROM PRODUCTS 
+            WHERE CATEGORY = 'GROCERY' 
+            AND TO_DATE(DETAIL_VALUE, 'YYYY-MM-DD') <= SYSDATE + 30
+        """)
+        near_expiry_count = cursor.fetchone()[0]
+        
+        cursor.close()
+        conn.close()
+        
+        return jsonify({
+            "total_stock": int(total_stock),
+            "total_revenue": float(total_revenue),
+            "inventory_value": float(inventory_value),
+            "expected_tax": float(expected_tax),
+            "grocery_stock": int(grocery_stock),
+            "general_stock": int(general_stock),
+            "low_stock_count": int(low_stock_count),
+            "near_expiry_count": int(near_expiry_count)
+        }), 200
+    except Exception as e:
+        print(f"Error retrieving dashboard data: {e}")
+        return jsonify({"message": f"Database Error: {str(e)}"}), 500
+
+
 # ============================
 @app.route('/api/transactions', methods=['POST'])
 def create_transaction():
@@ -304,15 +436,38 @@ def create_transaction():
         conn = get_db_connection()
         cursor = conn.cursor()
         
-        # Create transaction record (you may need to create TRANSACTIONS and TRANSACTION_ITEMS tables)
-        # For now, we'll just update stock quantities for each product
+        # Insert transaction
+        transaction_id_var = cursor.var(int)
+        cursor.execute("""
+            INSERT INTO TRANSACTIONS (TOTAL_AMOUNT, TAX_AMOUNT, PAYMENT_METHOD, AMOUNT_PAID)
+            VALUES (:1, :2, :3, :4)
+            RETURNING TRANSACTION_ID INTO :5
+        """, [total_amount, tax_amount, payment_method, amount_paid, transaction_id_var])
+        transaction_id = int(transaction_id_var.getvalue()[0])
         
+        # Insert transaction items and update stock
         for item in items:
             prod_id = item.get('prod_id')
             quantity = item.get('quantity', 0)
+            unit_price = item.get('unit_price', 0)
+            subtotal = item.get('subtotal', 0)
             
             if not prod_id or quantity <= 0:
                 continue
+            
+            # Validate product exists
+            cursor.execute("SELECT 1 FROM PRODUCTS WHERE PROD_ID = :1", [prod_id])
+            if cursor.fetchone() is None:
+                conn.rollback()
+                cursor.close()
+                conn.close()
+                return jsonify({"message": f"Product with id {prod_id} does not exist."}), 400
+            
+            # Insert item
+            cursor.execute("""
+                INSERT INTO TRANSACTION_ITEMS (TRANSACTION_ID, PROD_ID, QUANTITY, UNIT_PRICE, SUBTOTAL)
+                VALUES (:1, :2, :3, :4, :5)
+            """, [transaction_id, prod_id, quantity, unit_price, subtotal])
             
             # Deduct from stock
             cursor.execute(
@@ -324,7 +479,7 @@ def create_transaction():
         cursor.close()
         conn.close()
         
-        return jsonify({"message": "Transaction completed successfully."}), 201
+        return jsonify({"message": "Transaction completed successfully.", "transaction_id": transaction_id}), 201
     except Exception as e:
         print(f"Error creating transaction: {e}")
         return jsonify({"message": f"Database Error: {str(e)}"}), 500
@@ -333,20 +488,60 @@ def create_transaction():
 @app.route('/api/transactions', methods=['GET'])
 def get_transactions():
     try:
-        # This endpoint returns mock data since we haven't created transaction tables yet
-        # In production, query actual TRANSACTIONS table
-        transactions = [
-            {
-                "id": 1001,
-                "date": "2026-05-13T10:45:00",
-                "items": [],
-                "subtotal": 0,
-                "tax_amount": 0,
-                "total_amount": 0,
-                "payment_method": "CASH",
-                "amount_paid": 0
-            }
-        ]
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        
+        # Get transactions with items
+        cursor.execute("""
+            SELECT 
+                t.TRANSACTION_ID,
+                t.TRANSACTION_DATE,
+                t.TOTAL_AMOUNT,
+                t.TAX_AMOUNT,
+                t.PAYMENT_METHOD,
+                t.AMOUNT_PAID,
+                ti.ITEM_ID,
+                ti.PROD_ID,
+                p.NAME as PRODUCT_NAME,
+                ti.QUANTITY,
+                ti.UNIT_PRICE,
+                ti.SUBTOTAL
+            FROM TRANSACTIONS t
+            LEFT JOIN TRANSACTION_ITEMS ti ON t.TRANSACTION_ID = ti.TRANSACTION_ID
+            LEFT JOIN PRODUCTS p ON ti.PROD_ID = p.PROD_ID
+            ORDER BY t.TRANSACTION_DATE DESC
+        """)
+        
+        rows = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        
+        # Group by transaction
+        transactions_dict = {}
+        for row in rows:
+            tx_id = row[0]
+            if tx_id not in transactions_dict:
+                transactions_dict[tx_id] = {
+                    "id": tx_id,
+                    "date": row[1].isoformat() if row[1] else None,
+                    "total_amount": float(row[2]),
+                    "tax_amount": float(row[3]),
+                    "payment_method": row[4],
+                    "amount_paid": float(row[5]),
+                    "items": []
+                }
+            
+            if row[6]:  # item_id exists
+                transactions_dict[tx_id]["items"].append({
+                    "item_id": row[6],
+                    "prod_id": row[7],
+                    "product_name": row[8],
+                    "quantity": int(row[9]),
+                    "unit_price": float(row[10]),
+                    "subtotal": float(row[11])
+                })
+        
+        transactions = list(transactions_dict.values())
         return jsonify({"transactions": transactions}), 200
     except Exception as e:
         print(f"Error retrieving transactions: {e}")

@@ -209,46 +209,30 @@ export default {
     const addProductFeedback = reactive({ message: '', type: '' })
     const addProductLoading = ref(false)
 
-    const inventory = ref([
-      { id: 1, name: 'Lucky Me Pancit Canton', price: 15, stock: 4, category: 'GROCERY', expiry: '2026-05-15', image: null },
-      { id: 2, name: 'Coke 1.5L', price: 65, stock: 12, category: 'GENERAL', expiry: '2027-01-01', image: null },
-      { id: 3, name: 'Bear Brand 150g', price: 55, stock: 2, category: 'GROCERY', expiry: '2026-05-20', image: null },
-      { id: 4, name: 'Skyflakes 10s', price: 55, stock: 20, category: 'GENERAL', expiry: '2026-12-01', image: null },
-      { id: 5, name: 'SafeGuard White', price: 42, stock: 8, category: 'GENERAL', expiry: '2028-01-01', image: null }
-    ])
-
-    const transactions = ref([
-      { id: 101, amount: 65 },
-      { id: 102, amount: 15 }
-    ])
-
-    const totalStock = computed(() => {
-      return inventory.value.reduce((sum, item) => sum + item.stock, 0)
+    const inventory = ref([])
+    const transactions = ref([])
+    const dashboardData = ref({
+      total_stock: 0,
+      total_revenue: 0,
+      inventory_value: 0,
+      expected_tax: 0,
+      grocery_stock: 0,
+      general_stock: 0,
+      low_stock_count: 0,
+      near_expiry_count: 0
     })
 
-    const totalRevenue = computed(() => {
-      return transactions.value.reduce((sum, tx) => sum + tx.amount, 0)
-    })
+    const totalStock = computed(() => dashboardData.value.total_stock)
 
-    const inventoryValue = computed(() => {
-      return inventory.value.reduce((sum, item) => sum + (item.price * item.stock), 0)
-    })
+    const totalRevenue = computed(() => dashboardData.value.total_revenue)
 
-    const expectedTax = computed(() => {
-      return inventoryValue.value * 0.12 // 12% VAT
-    })
+    const inventoryValue = computed(() => dashboardData.value.inventory_value)
 
-    const groceryStock = computed(() => {
-      return inventory.value
-        .filter(item => item.category === 'GROCERY')
-        .reduce((sum, item) => sum + item.stock, 0)
-    })
+    const expectedTax = computed(() => dashboardData.value.expected_tax)
 
-    const generalStock = computed(() => {
-      return inventory.value
-        .filter(item => item.category === 'GENERAL')
-        .reduce((sum, item) => sum + item.stock, 0)
-    })
+    const groceryStock = computed(() => dashboardData.value.grocery_stock)
+
+    const generalStock = computed(() => dashboardData.value.general_stock)
 
     const groceryPercentage = computed(() => {
       const total = groceryStock.value + generalStock.value
@@ -259,11 +243,14 @@ export default {
       return 100 - groceryPercentage.value
     })
 
-    const lowStockItems = computed(() => inventory.value.filter(i => i.stock <= 5 && i.stock > 0))
+    const lowStockItems = computed(() => {
+      // Return array with length equal to count for template compatibility
+      return Array(dashboardData.value.low_stock_count).fill({})
+    })
 
     const nearExpiryItems = computed(() => {
-      const thirtyDaysOut = new Date(new Date().getTime() + (30 * 24 * 60 * 60 * 1000))
-      return inventory.value.filter(i => new Date(i.expiry) <= thirtyDaysOut)
+      // Return array with length equal to count for template compatibility
+      return Array(dashboardData.value.near_expiry_count).fill({})
     })
 
     const setAddProductFeedback = (message, type = 'error') => {
@@ -292,6 +279,15 @@ export default {
       return true
     }
 
+    const loadDashboardData = async () => {
+      try {
+        const response = await api.get('/api/dashboard')
+        dashboardData.value = response.data
+      } catch (err) {
+        console.warn('Could not load dashboard data:', err)
+      }
+    }
+
     const loadProducts = async () => {
       try {
         const response = await api.get('/api/products')
@@ -302,7 +298,7 @@ export default {
           stock: item.stock_qty,
           category: item.category,
           expiry: item.category === 'GROCERY' ? item.detail_value : '',
-          image: null
+          image: item.picture || null
         }))
       } catch (err) {
         console.warn('Could not load backend products:', err)
@@ -323,10 +319,12 @@ export default {
           price: addProductForm.price,
           stock: addProductForm.stock,
           category: addProductForm.category,
-          detail_value: addProductForm.detail_value
+          detail_value: addProductForm.detail_value,
+          picture: uploadPreview.value
         })
         setAddProductFeedback(response.data.message || 'Product saved successfully.', 'success')
         await loadProducts()
+        await loadDashboardData()
         addProductForm.name = ''
         addProductForm.price = null
         addProductForm.stock = null
@@ -353,6 +351,7 @@ export default {
 
     onMounted(() => {
       loadProducts()
+      loadDashboardData()
     })
 
     return {
