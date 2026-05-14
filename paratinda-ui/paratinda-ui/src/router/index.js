@@ -10,7 +10,7 @@ import AddAccount from '../views/AddAccount.vue'
 const routes = [
   {
     path: '/',
-    redirect: '/dashboard'
+    redirect: '/login' 
   },
   {
     path: '/login',
