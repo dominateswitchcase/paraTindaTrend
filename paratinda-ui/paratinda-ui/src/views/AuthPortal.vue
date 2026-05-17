@@ -8,7 +8,7 @@
       <!-- Logo + Brand -->
       <div class="brand-section">
         <div class="logo-box">
-          <img src="../src/components/icons/CSDC105.png" alt="ParaTinda Logo" />
+          <img src="/src/components/icons/CSDC105.png" alt="ParaTinda Logo" />
         </div>
         <div class="brand-text">
           <h1 class="brand-name">ParaTinda</h1>
@@ -37,7 +37,6 @@
         <div class="input-group">
           <div class="label-row">
             <label>PASSWORD</label>
-            <a href="#" class="forgot-link">FORGOT?</a>
           </div>
           <input v-model="credentials.password" type="password" placeholder="••••••••" required />
         </div>
@@ -84,9 +83,8 @@ export default {
   }
 }
 </script>
-
 <style scoped>
-/* ── Variables (mirrors app design system) ── */
+/* ── Variables ── */
 :root {
   --primary: #0f766e;
   --primary-light: #14b8a6;
@@ -108,12 +106,14 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  overflow-y: auto;
+  padding: 24px;
+  box-sizing: border-box;
 }
 
 /* ── Decorative background blobs ── */
 .bg-blob {
-  position: absolute;
+  position: fixed;
   border-radius: 50%;
   filter: blur(80px);
   opacity: 0.18;
@@ -136,15 +136,15 @@ export default {
   right: -100px;
 }
 
-/* ── Login card ── */
+/* ── Card ── */
 .login-card {
   position: relative;
   z-index: 1;
   background: var(--surface);
   border-radius: 28px;
-  padding: 40px 44px 36px;
+  padding: 24px 32px 20px;
   width: 100%;
-  max-width: 440px;
+  max-width: 480px;
   box-shadow:
     0 4px 6px rgba(15, 118, 110, 0.04),
     0 20px 60px rgba(15, 118, 110, 0.12),
@@ -157,20 +157,21 @@ export default {
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* ── Brand section ── */
+/* ── Brand ── */
 .brand-section {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   gap: 14px;
-  margin-bottom: 24px;
+  margin-bottom: 14px;
 }
 
 .logo-box {
-  width: 88px;
-  height: 88px;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
   background: linear-gradient(135deg, #e6fdf9, #ccf7f0);
-  border-radius: 22px;
+  border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -180,13 +181,13 @@ export default {
 }
 
 .logo-box img {
-  width: 68px;
-  height: 68px;
+  width: 48px;
+  height: 48px;
   object-fit: contain;
 }
 
 .brand-text {
-  text-align: center;
+  text-align: left;
 }
 
 .brand-name {
@@ -211,13 +212,11 @@ export default {
 .divider {
   height: 1px;
   background: linear-gradient(to right, transparent, var(--border), transparent);
-  margin-bottom: 24px;
+  margin-bottom: 14px;
 }
 
-/* ── Form header ── */
-.form-header {
-  margin-bottom: 24px;
-}
+/* ── Form Header ── */
+.form-header { margin-bottom: 14px; }
 
 .secure-badge {
   display: inline-flex;
@@ -229,36 +228,42 @@ export default {
   color: var(--primary);
   background: #e6fdf9;
   border: 1px solid rgba(20, 184, 166, 0.25);
-  padding: 5px 10px;
+  padding: 4px 8px;
   border-radius: 20px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .form-title {
-  margin: 0 0 6px 0;
-  font-size: 22px;
+  margin: 0 0 4px 0;
+  font-size: 20px;
   font-weight: 800;
   color: var(--text-primary);
 }
 
 .form-subtitle {
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-secondary);
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 /* ── Form ── */
 .form-container {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 10px;
+}
+
+.row-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
 }
 
 .input-group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .input-group label {
@@ -269,37 +274,23 @@ export default {
   text-transform: uppercase;
 }
 
-.label-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.forgot-link {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--primary-light);
-  text-decoration: none;
-  letter-spacing: 0.05em;
-  transition: color 0.2s;
-}
-
-.forgot-link:hover {
-  color: var(--primary);
-}
-
-.input-group input {
-  padding: 13px 16px;
+.input-group input,
+.input-group select {
+  padding: 10px 14px;
   border: 1px solid var(--border);
   border-radius: 14px;
-  font-size: 14px;
+  font-size: 13px;
+  font-family: inherit;
   background: var(--surface-soft);
   color: var(--text-primary);
   outline: none;
   transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+  box-sizing: border-box;
+  width: 100%;
 }
 
-.input-group input:focus {
+.input-group input:focus,
+.input-group select:focus {
   border-color: var(--primary-light);
   box-shadow: 0 0 0 4px rgba(20, 184, 166, 0.12);
   background: var(--surface);
@@ -311,9 +302,9 @@ export default {
 
 /* ── Feedback ── */
 .feedback {
-  padding: 12px 16px;
+  padding: 10px 14px;
   border-radius: 12px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 500;
   border-left: 4px solid;
 }
@@ -334,42 +325,46 @@ export default {
 .action-stack {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 4px;
+  gap: 8px;
+  margin-top: 2px;
 }
 
 .btn-login {
   width: 100%;
-  padding: 15px;
+  padding: 12px;
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
   color: white;
   border: none;
   border-radius: 14px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
+  font-family: inherit;
   cursor: pointer;
   transition: transform 0.25s ease, box-shadow 0.25s ease;
   box-shadow: 0 8px 20px rgba(15, 118, 110, 0.2);
 }
 
-.btn-login:hover {
+.btn-login:hover:not(:disabled) {
   transform: translateY(-2px);
   box-shadow: 0 14px 30px rgba(15, 118, 110, 0.28);
 }
 
-.btn-login:active {
-  transform: translateY(0);
+.btn-login:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .btn-register {
   width: 100%;
-  padding: 13px;
+  padding: 10px;
   background: transparent;
   color: var(--primary);
   border: 1.5px solid rgba(15, 118, 110, 0.3);
   border-radius: 14px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
+  font-family: inherit;
   cursor: pointer;
   transition: background 0.25s, border-color 0.25s, transform 0.25s;
 }
@@ -382,30 +377,29 @@ export default {
 
 /* ── Footer ── */
 .legal-notice {
-  margin-top: 28px;
+  margin-top: 16px;
   font-size: 11px;
   color: #94a3b8;
   text-align: center;
   border-top: 1px solid var(--border);
-  padding-top: 20px;
+  padding-top: 14px;
   font-style: italic;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 
 /* ── Responsive ── */
-@media (max-width: 500px) {
+@media (max-width: 520px) {
   .login-card {
-    padding: 32px 24px 28px;
+    padding: 20px 20px 16px;
     border-radius: 20px;
-    margin: 16px;
   }
 
-  .brand-name {
-    font-size: 24px;
+  .row-group {
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
 
-  .form-title {
-    font-size: 20px;
-  }
+  .brand-name { font-size: 22px; }
+  .form-title { font-size: 18px; }
 }
 </style>

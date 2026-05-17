@@ -479,7 +479,7 @@ export default {
 
 .btn-primary:hover {
   transform: translateY(-2px);
-  /* box-shadow: 0 4px 16px rgba(15, 118, 110, 0.3); */
+  box-shadow: 0 4px 16px rgba(15, 118, 110, 0.3);
 }
 
 .cash-drawer {

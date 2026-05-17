@@ -115,7 +115,7 @@ def register():
 
     username = data.get('username')
     password = data.get('password')
-    email = data.get('email')  # Optional now
+    email = data.get('email', f'{username}@paratinda.local')  # Generate default email
 
     if not username or not password:
         return jsonify({"message": "Username and password are required"}), 400
@@ -129,7 +129,7 @@ def register():
 
         new_user = User(
             username=username,
-            email=email,  # Can be None
+            email=email,  # Auto-generate if not provided
             password_hash=hashed_password
         )
 
@@ -139,6 +139,7 @@ def register():
         return jsonify({"message": "Registration Successful"}), 201
 
     except Exception as e:
+        db.session.rollback()
         print("REGISTER ERROR:", e)
         return jsonify({"message": "Server error during registration"}), 500
 

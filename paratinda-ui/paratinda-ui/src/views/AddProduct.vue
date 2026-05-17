@@ -5,7 +5,7 @@
       <aside class="sidebar">
         <div class="logo-placeholder">
           <div class="paratinda-logo">
-            <img src="../components/icons/CSDC105.png" alt="ParaTinda Logo">
+            <img src="/src/components/icons/CSDC105.png" alt="ParaTinda Logo">
           </div>
           <div class="brand-text">
             <div class="logo-text">ParaTinda</div>
